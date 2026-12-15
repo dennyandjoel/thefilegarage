@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+  <html lang="en">
+
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>FileGarage · Biometric Photo Studio</title>
+    
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet">
+    <link rel="stylesheet" href="photostudio.css">
+  </head>
+
+  <body>
+    <script>
+      (function () {
+        var isDark = false;
+        try {
+          var t = localStorage.getItem('theme');
+          if (t === 'dark') isDark = true;
+          else if (t === 'light') isDark = false;
+          else isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+        } catch (e) {
+          try { isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e2) { isDark = false; }
+        }
+        document.body.classList.toggle('dark', isDark);
+      })();
+    </script>
+    <div class="app" id="app">
+      <aside class="sidebar">
+        <div class="brand">
+          <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <path
+                d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z"
+                fill="#252321" />
+            </svg></span>
+          <span>FileGarage</span>
+        </div>
+        <div class="premium">
+          <div class="cup" aria-hidden="true"><i></i><b></b></div>
+          <h3>Love this tool?</h3>
+          <p>Help keep it free with a cup of joe.</p><a class="upgrade" href="https://www.buymeacoffee.com/"
+            target="_blank" rel="noopener noreferrer">Buy us a coffee<svg class="heart" viewBox="0 0 24 24"
+              fill="currentColor">
+              <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />
+            </svg></a><span class="decoration"></span>
+        </div>
+      </aside>
+      <main class="main">
+        <header class="topbar">
+          <nav class="top-links">
+            <div class="tl-menu"><button type="button" class="tl-more" aria-haspopup="menu" aria-expanded="false"><svg
+                  class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                  stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                  <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                </svg>More tools<svg class="tl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="m6 9 6 6 6-6" />
+                </svg></button>
+              <div class="tl-pop">
+                <div class="tl-card" role="menu" aria-label="More tools"><button type="button" role="menuitem"><svg
+                      class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                      <circle cx="12" cy="13" r="3.5" />
+                    </svg><span>Photo Studio</span></button><button type="button" role="menuitem"><svg
+                      class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <path d="m4 15 8-8 5 5-6 6H7z" />
+                      <path d="M13 20h7M15 5l2-2 4 4-2 2" />
+                    </svg><span>Signature Clean-up</span></button><button type="button" role="menuitem"><svg
+                      class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="8" width="18" height="12" rx="2" />
+                      <path d="M9 8V5h6v3M3 13h18M11 13v2h2v-2" />
+                    </svg><span>Doc Toolkit</span></button></div>
+              </div>
+            </div><button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" />
+              </svg>Help Center</button><button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+                <path d="M19 9h1a1 1 0 0 1 1 1v8l-3-2h-5a1 1 0 0 1-1-1v-1" />
+              </svg>FAQ</button><button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none"
+                stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="3" y="5" width="18" height="14" rx="2" />
+                <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+              </svg>Contact</button>
+          </nav>
+          <div class="top-actions"><button class="icon-button" id="themeToggle" type="button" role="switch"
+              aria-checked="false" aria-label="Toggle dark theme"><span class="tt-knob"></span><svg class="tt-sun"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+                <circle cx="12" cy="12" r="4" />
+                <path
+                  d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+              </svg><svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+              </svg></button></div>
+        </header>
+        <div class="content">
+          <section class="hero">
+            <div class="hero-copy">
+              <h1>Biometric<br>Photo Studio</h1>
+              <p>Create compliant passport, visa and ID photos in seconds.</p>
+            </div>
+            <div class="mascot-scene" aria-label="FileGarage beaver mascot">
+              <div class="blob"></div>
+              <svg id="beaver" class="mascot-art" viewBox="0 0 469 552" role="img"
+                aria-label="FileGarage beaver mascot taking photos with a camera">
+                <defs>
+                  <clipPath id="clipEyeL">
+                    <circle cx="146" cy="126" r="36" />
+                  </clipPath>
+                  <clipPath id="clipEyeR">
+                    <circle cx="268" cy="126" r="27" />
+                  </clipPath>
+                  <clipPath id="clipLidL">
+                    <circle cx="146" cy="126" r="37.5" />
+                  </clipPath>
+                  <clipPath id="clipLidR">
+                    <circle cx="268" cy="126" r="28.5" />
+                  </clipPath>
+                  <clipPath id="clipOutside">
+                    <path clip-rule="evenodd"
+                      d="M-300,-300 H800 V900 H-300 Z M232.00,3.53 C329.02,3.53 416.14,60.42 422.08,190.16 C428.02,319.90 418.12,429.68 393.37,489.56 C373.57,524.49 319.12,536.47 232.00,536.47 C144.88,536.47 93.40,524.49 73.60,489.56 C46.87,429.68 39.94,319.90 43.90,190.16 C49.84,60.42 134.98,3.53 232.00,3.53 Z" />
+                  </clipPath>
+                  <clipPath id="clipInside">
+                    <path
+                      d="M232,3 C330,3 418,60 424,190 C430,320 420,430 395,490 C375,525 320,537 232,537 C144,537 92,525 72,490 C45,430 38,320 42,190 C48,60 134,3 232,3 Z" />
+                  </clipPath>
+                  <radialGradient id="shGrad">
+                    <stop offset="0" stop-color="#fff" />
+                    <stop offset=".72" stop-color="#fff" />
+                    <stop offset="1" stop-color="#000" />
+                  </radialGradient>
+                  <mask id="maskShoulders" maskUnits="userSpaceOnUse" x="-300" y="-300" width="1100" height="1200">
+                    <circle cx="78" cy="305" r="96" fill="url(#shGrad)" />
+                    <circle cx="388" cy="305" r="96" fill="url(#shGrad)" />
+                  </mask>
+                  <radialGradient id="flashGrad">
+                    <stop offset="0" stop-color="#ffffff" stop-opacity="1" />
+                    <stop offset=".35" stop-color="#fff8c2" stop-opacity=".75" />
+                    <stop offset="1" stop-color="#ffe98a" stop-opacity="0" />
+                  </radialGradient>
+                </defs>
+
+                <path id="tail" d="M380,236 C432,214 469,262 469,306 C469,352 440,396 384,412 Z" fill="#5d3221" />
+                <ellipse cx="143" cy="536" rx="34" ry="17" fill="#f28619" />
+                <ellipse cx="266" cy="536" rx="39" ry="17" fill="#f28619" />
+
+                <g id="ears">
+                  <circle cx="93" cy="45" r="32" fill="#5d3422" />
+                  <circle cx="334" cy="43" r="32" fill="#5d3422" />
+                </g>
+
+                <path id="body" fill="#a36337"
+                  d="M232,3 C330,3 418,60 424,190 C430,320 420,430 395,490 C375,525 320,537 232,537 C144,537 92,525 72,490 C45,430 38,320 42,190 C48,60 134,3 232,3 Z" />
+
+                <g id="armsIn" clip-path="url(#clipInside)" opacity="1">
+                  <path id="armLi" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </g>
+                <g id="armRiG" clip-path="url(#clipInside)">
+                  <path id="armRi" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </g>
+                <g clip-path="url(#clipInside)">
+                  <g mask="url(#maskShoulders)">
+                    <path id="armLs" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                    <path id="armRs" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                      stroke-linejoin="round" />
+                  </g>
+                </g>
+                <g id="armsOut" clip-path="url(#clipOutside)">
+                  <path id="armLo" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                  <path id="armRo" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </g>
+
+                <g id="face">
+                  <g id="browLg">
+                    <path d="M104,86 Q130,66 162,70" fill="none" stroke="#5f2b13" stroke-width="6"
+                      stroke-linecap="round" />
+                  </g>
+                  <g id="browRg">
+                    <path d="M240,68 Q282,64 318,86" fill="none" stroke="#5f2b13" stroke-width="6"
+                      stroke-linecap="round" />
+                  </g>
+
+                  <circle cx="146" cy="126" r="36" fill="#fff" />
+                  <g clip-path="url(#clipEyeL)">
+                    <g id="pupL">
+                      <circle cx="153" cy="128" r="12.5" fill="#583225" />
+                    </g>
+                  </g>
+                  <path id="lidL" d="" fill="#a36337" clip-path="url(#clipLidL)" />
+                  <path id="lashL" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                    opacity="0" />
+
+                  <circle cx="268" cy="126" r="27" fill="#fff" />
+                  <g clip-path="url(#clipEyeR)">
+                    <g id="pupR">
+                      <circle cx="266" cy="128" r="11" fill="#583225" />
+                    </g>
+                  </g>
+                  <path id="lidR" d="" fill="#a36337" clip-path="url(#clipLidR)" />
+                  <path id="lashR" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                    opacity="0" />
+
+                  <path
+                    d="M215,138 C250,138 268,160 268,205 C268,240 250,252 215,252 C180,252 162,240 162,205 C162,160 180,138 215,138 Z"
+                    fill="#d48a27" />
+                  <path d="M210,176 L210,248" fill="none" stroke="#62321e" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M146,222 C150,246 178,254 210,248 C242,254 272,246 276,222" fill="none" stroke="#62321e"
+                    stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M186,158 C186,146 234,146 234,158 C234,172 218,183 210,183 C202,183 186,172 186,158 Z"
+                    fill="#5f3423" />
+                  <path d="M190,250 H234 V268 a6,6 0 0 1 -6,6 H196 a6,6 0 0 1 -6,-6 Z" fill="#ede9e6" />
+                  <path d="M212,250 V274" stroke="#c9c3be" stroke-width="2" />
+                  <path d="M165,292 C190,306 232,306 256,288" fill="none" stroke="#965632" stroke-width="5"
+                    stroke-linecap="round" />
+                </g>
+
+                <g id="armRiTop" clip-path="url(#clipInside)" opacity="0">
+                  <path id="armRiT" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round"
+                    stroke-linejoin="round" />
+                </g>
+                <g id="camera">
+                  <rect x="-48" y="-35" width="96" height="70" rx="12" fill="#2f3036" />
+                  <path d="M-48,-23 a12,12 0 0 1 12,-12 H36 a12,12 0 0 1 12,12 V-12 H-48 Z" fill="#4a4b54" />
+                  <rect x="-48" y="15" width="96" height="6" fill="#ffd84d" />
+                  <rect id="shutter" x="22" y="-41" width="16" height="7" rx="2" fill="#e0463a" />
+                  <rect x="-42" y="-30" width="16" height="9" rx="3" fill="#fff6c8" />
+                  <rect x="26" y="-30" width="12" height="9" rx="3" fill="#1b1c20" />
+                  <circle cx="0" cy="2" r="26" fill="#1b1c20" />
+                  <circle cx="0" cy="2" r="22" fill="#6b6d78" />
+                  <circle cx="0" cy="2" r="19" fill="#26384f" />
+                  <circle cx="0" cy="2" r="13" fill="#3b6aa8" />
+                  <circle cx="0" cy="2" r="6.5" fill="#17263a" />
+                  <circle cx="-6" cy="-5" r="4" fill="#fff" opacity=".85" />
+                  <circle cx="5" cy="8" r="2" fill="#fff" opacity=".45" />
+
+                  <g id="pawL">
+                    <ellipse cx="-49" cy="12" rx="15" ry="19" fill="#7d4426" />
+                    <path d="M-56,5 h9 M-57,13 h10 M-56,21 h9" stroke="#5d3221" stroke-width="2.5"
+                      stroke-linecap="round" fill="none" />
+                  </g>
+                  <g id="pawR">
+                    <ellipse cx="49" cy="12" rx="15" ry="19" fill="#7d4426" />
+                    <path d="M47,5 h9 M47,13 h10 M47,21 h9" stroke="#5d3221" stroke-width="2.5" stroke-linecap="round"
+                      fill="none" />
+                  </g>
+
+                  <g id="flash" transform="translate(-34,-25)" opacity="0">
+                    <circle r="78" fill="url(#flashGrad)" />
+                    <path d="M0,-44 L6,-12 L38,-22 L14,0 L38,22 L6,12 L0,44 L-6,12 L-38,22 L-14,0 L-38,-22 L-6,-12 Z"
+                      fill="#fffbe0" />
+                  </g>
+                </g>
+              </svg>
+            </div>
+          </section>
+          <section class="workspace">
+            <div class="panel drop-panel">
+              <div class="dropzone" id="dropzone">
+                <img class="file-preview" id="filePreview" alt="Selected image preview">
+                <svg class="upload-icon" id="uploadIcon" viewBox="0 0 80 64" fill="none" stroke="currentColor"
+                  stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M24 46h-2a11 11 0 0 1-1.5-21.9A17 17 0 0 1 53 21.5 12.5 12.5 0 0 1 56 46H24z" />
+                  <path d="M40 43V27M33 34l7-7 7 7" />
+                  <path d="M62 12l4-5M69 19l6-2M58 6l1-5" stroke="#f4b400" stroke-width="3" />
+                </svg>
+                <h3 id="dropTitle">Drag &amp; Drop Your Photo Here</h3>
+                <p id="dropSub">or click to browse (JPG, PNG, WebP)</p>
+                <p class="file-name" id="fileName"></p>
+                <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp">
+                <div class="bg-limit-note" id="bgLimitNote" hidden></div>
+                <div class="drop-actions"><button class="primary" id="uploadButton" type="button"><svg class="btn-ico"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+                    </svg>Upload Image</button><button class="primary ghost" id="cameraButton" type="button"><svg
+                      class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"
+                      stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                      <circle cx="12" cy="13.5" r="3.5" />
+                    </svg>Use Camera</button><button class="primary ghost edit-photo-btn" id="editPhotoBtn" type="button" hidden><svg class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L8 18l-4 1 1-4Z"/></svg>Edit</button></div>
+                <div id="scannerLaser" class="hidden"></div>
+                <div id="scanningOverlay" class="hidden"><span class="so-text">Analysing...</span></div>
+                <div id="cropGuide" class="hidden"><span id="cropGuideLabel" class="hidden"></span>
+                  <div id="passportStampBar" class="hidden"><span id="stampNameText"></span><span
+                      id="stampDateText"></span></div></div>
+                <div class="cam-view" id="camView"><video id="camVideo" autoplay playsinline muted></video>
+                  <div class="cam-guide" aria-hidden="true"><span class="cam-guide-label">Put the face inside this box</span></div>
+                  <div class="cam-controls"><button type="button" id="camCapture">Capture</button><button type="button"
+                      class="cam-close" id="camClose">Close</button></div>
+                </div>
+              </div>
+            </div>
+            <div class="panel settings-panel portal-locked">
+              <div id="portalLockOverlay" class="portal-lock-overlay" aria-hidden="false">
+                <div class="pl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                    stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="4" width="18" height="16" rx="2" />
+                    <circle cx="9" cy="10" r="1.5" />
+                    <path d="m21 16-5-5-8 8" />
+                  </svg></div>
+                <p class="pl-title">Upload or capture a photo to continue</p>
+                <p id="portalLockSub" class="pl-sub hidden">No face detected. Upload or capture a clear headshot to continue.</p>
+              </div>
+              <div class="field" inert><label class="label" for="countryPicker"><svg class="lab-ico" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <circle cx="12" cy="12" r="9" />
+                    <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+                  </svg>Country / Jurisdiction</label>
+                <div class="country-picker" id="countryPicker">
+                  <button class="country-current" id="countryCurrent" type="button" aria-expanded="false">
+                    <span id="countryCurrentLabel">Search country</span>
+                    <span class="country-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg></span>
+                  </button>
+                  <div class="country-menu" id="countryMenu" hidden>
+                    <div class="country-search-bar" id="countrySearchBar">
+                      <input type="text" id="countrySearch" class="country-search" placeholder="Search country..." autocomplete="off">
+                      <button type="button" id="countrySearchClear" class="country-search-clear" aria-label="Clear search" hidden>&times;</button>
+                    </div>
+                    <div id="countryNoResults" class="country-no-results" hidden>No results</div>
+                  </div>
+                  <select id="country" class="country-native" aria-hidden="true" tabindex="-1"></select>
+                </div>
+              </div>
+              <div class="field" inert><span class="label"><svg class="lab-ico" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="4" y="4" width="7" height="7" rx="1.5" />
+                    <rect x="13" y="4" width="7" height="7" rx="1.5" />
+                    <rect x="4" y="13" width="7" height="7" rx="1.5" />
+                    <rect x="13" y="13" width="7" height="7" rx="1.5" />
+                  </svg>Service Category</span>
+                <div class="category-row"><button class="choice" type="button" disabled aria-disabled="true"><svg class="choice-ico"
+                      viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                      stroke-linejoin="round">
+                      <path d="M2 9l10-5 10 5-10 5z" />
+                      <path d="M6 11.5V16c0 1.5 3 3 6 3s6-1.5 6-3v-4.5M22 9v6" />
+                    </svg>Exam</button><button class="choice" type="button"><svg class="choice-ico" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="5" y="3" width="14" height="18" rx="2" />
+                      <circle cx="12" cy="10" r="3" />
+                      <path d="M9 17h6" />
+                    </svg>Visa</button><button class="choice" type="button"><svg class="choice-ico" viewBox="0 0 24 24"
+                      fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="3" y="5" width="18" height="14" rx="2" />
+                      <circle cx="9" cy="11" r="2" />
+                      <path d="M6 16c.5-1.5 5.5-1.5 6 0M14 10h4M14 14h4" />
+                    </svg>ID Card</button></div>
+              </div>
+              <div class="field" inert><label class="label" for="presetCurrent"><svg class="lab-ico" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M3 10 12 4l9 6M5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 20h18" />
+                  </svg>Government / Form Preset</label>
+                <div class="country-picker" id="presetPicker">
+                  <button class="country-current" id="presetCurrent" type="button" aria-haspopup="listbox" aria-expanded="false" disabled aria-disabled="true">
+                    <span id="presetCurrentLabel">Select a country first...</span>
+                    <span class="country-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+                        stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                        <path d="m6 9 6 6 6-6" />
+                      </svg></span>
+                  </button>
+                  <div class="country-menu dd-menu" id="presetMenu" role="listbox" hidden></div>
+                  <select id="preset" class="country-native" aria-hidden="true" tabindex="-1" disabled aria-disabled="true"><option value="">Select a country first...</option></select>
+                </div>
+              </div>
+              <div class="mpage" inert>
+            <div class="panel namebar-panel nb-embedded" id="nameBar">
+              <div class="nb-head"><span class="manual-title"><svg class="lab-ico" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z" />
+                    <circle cx="7.5" cy="7.5" r="1.2" />
+                  </svg>Bottom Name &amp; Date Bar</span><button class="switch" id="nameBarSwitch" type="button"
+                  aria-label="Enable bottom name and date bar" aria-pressed="false"></button></div>
+              <div class="nb-fields">
+                <input class="text-input" id="nbName" type="text" placeholder="Full Name" autocomplete="name"
+                  aria-label="Full name">
+                <div class="nb-date"><input class="text-input" id="nbDate" type="text" inputmode="numeric"
+                    maxlength="10" placeholder="dd-mm-yyyy" aria-label="Date of photo"><button type="button"
+                    class="nb-cal" id="nbCal" aria-label="Pick a date"><svg viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <rect x="4" y="5" width="16" height="15" rx="2" />
+                      <path d="M4 10h16M9 3v4M15 3v4" />
+                    </svg></button><input type="date" id="nbDatePick" class="dd-color" tabindex="-1" aria-hidden="true">
+                </div>
+              </div>
+              <p id="passportStampLockedHint" class="nb-locked-hint hidden"><svg class="lab-ico" viewBox="0 0 24 24"
+                  fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <rect x="5" y="11" width="14" height="9" rx="2" />
+                  <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+                </svg>Required and locked on for NEET UG Entrance — switch to a different portal to disable it.</p>
+              <p class="nb-desc">Overlays a clean white bar with bold black “Name” and “Date of Photo” text at the
+                bottom of the exported image.</p>
+            </div>
+              <div class="manual">
+                <div class="manual-head"><span class="manual-title"><svg class="lab-ico" viewBox="0 0 24 24" fill="none"
+                      stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                      <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
+                      <circle cx="16" cy="7" r="2" />
+                      <circle cx="8" cy="17" r="2" />
+                    </svg>Manual Dimensions &amp; Format</span><button class="switch" id="manualSwitch" type="button"
+                    aria-label="Enable manual dimensions" aria-pressed="false"></button></div>
+                <div class="manual-fields">
+                  <div class="unit-row" role="radiogroup" aria-label="Unit"><button type="button" class="unit-btn"
+                      role="radio" aria-checked="false" data-unit="in">in</button><button type="button" class="unit-btn"
+                      role="radio" aria-checked="false" data-unit="mm">mm</button><button type="button" class="unit-btn"
+                      role="radio" aria-checked="false" data-unit="cm">cm</button><button type="button"
+                      class="unit-btn selected" role="radio" aria-checked="true" data-unit="px">px</button></div>
+                  <div class="mf-row">
+                    <div><label class="label" for="mWidth">Width (<span class="unit-lbl">px</span>)</label><input
+                        class="text-input" id="mWidth" type="number" min="1" value="600"></div>
+                    <div><label class="label" for="mHeight">Height (<span class="unit-lbl">px</span>)</label><input
+                        class="text-input" id="mHeight" type="number" min="1" value="600"></div>
+                  </div>
+                  <div class="mf-row">
+                    <div><label class="label" for="mFormat">Format</label>
+                      <div class="country-picker dd" data-dd="mFormat"><button type="button" class="country-current"
+                          id="mFormat" aria-haspopup="listbox" aria-expanded="false"><span class="opt-ico"><svg
+                              viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                              stroke-linecap="round" stroke-linejoin="round">
+                              <rect x="3" y="4" width="18" height="16" rx="2" />
+                              <circle cx="9" cy="10" r="1.5" />
+                              <path d="m21 16-5-5-8 8" />
+                            </svg></span><span class="dd-label">JPEG (.jpg, .jpeg)</span><span class="country-chevron"
+                            aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                              stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="m6 9 6 6 6-6" />
+                            </svg></span></button>
+                        <div class="country-menu dd-menu" role="listbox" hidden><button type="button"
+                            class="country-option selected" role="option" data-value="JPEG (.jpg, .jpeg)"><span
+                              class="opt-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                                stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                                <rect x="3" y="4" width="18" height="16" rx="2" />
+                                <circle cx="9" cy="10" r="1.5" />
+                                <path d="m21 16-5-5-8 8" />
+                              </svg></span><span>JPEG (.jpg, .jpeg)</span></button><button type="button"
+                            class="country-option" role="option" data-value="PNG (.png)"><span class="opt-ico"><svg
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                                stroke-linecap="round" stroke-linejoin="round">
+                                <path d="M7 3h8l4 4v14H7z" />
+                                <path d="M15 3v4h4M10 14l2 2 3.5-4" />
+                              </svg></span><span>PNG (.png)</span></button><button type="button" class="country-option"
+                            role="option" data-value="BMP (.bmp)"><span class="opt-ico"><svg viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <rect x="4" y="4" width="16" height="16" rx="2" />
+                                <path d="M4 12h16M12 4v16" />
+                              </svg></span><span>BMP (.bmp)</span></button><button type="button" class="country-option"
+                            role="option" data-value="TIFF (.tif, .tiff)"><span class="opt-ico"><svg viewBox="0 0 24 24"
+                                fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"
+                                stroke-linejoin="round">
+                                <path d="m12 3 9 5-9 5-9-5z" />
+                                <path d="m3 13 9 5 9-5" />
+                              </svg></span><span>TIFF (.tif, .tiff)</span></button></div>
+                      </div>
+                    </div>
+                    <div><label class="label" for="mBackdrop">Backdrop Tone</label>
+                      <div class="country-picker dd" data-dd="mBackdrop" data-value="Transparent"><button type="button" class="country-current"
+                          id="mBackdrop" aria-haspopup="listbox" aria-expanded="false"><span class="opt-sw sw-trans"></span><span class="dd-label">Transparent</span><span
+                            class="country-chevron" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none"
+                              stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                              <path d="m6 9 6 6 6-6" />
+                            </svg></span></button>
+                        <div class="country-menu dd-menu" role="listbox" hidden><button type="button"
+                            class="country-option" role="option" data-value="Pure White"><span class="opt-sw"
+                              style="background:#ffffff"></span><span>Pure White</span></button><button type="button"
+                            class="country-option" role="option" data-value="Light Gray"><span class="opt-sw"
+                              style="background:#e5e7eb"></span><span>Light Gray</span></button><button type="button"
+                            class="country-option" role="option" data-value="Light Blue"><span class="opt-sw"
+                              style="background:#6fb1ff"></span><span>Light Blue</span></button><button type="button"
+                            class="country-option" role="option" data-value="Off-White/Cream"><span class="opt-sw"
+                              style="background:#f7f0dc"></span><span>Off-White/Cream</span></button><button
+                            type="button" class="country-option" role="option" data-value="Red"><span class="opt-sw"
+                              style="background:#e5484d"></span><span>Red</span></button><button type="button"
+                            class="country-option" role="option" data-value="Dark Blue"><span class="opt-sw"
+                              style="background:#1e3a8a"></span><span>Dark Blue</span></button><button type="button"
+                            class="country-option selected" role="option" data-value="Transparent"><span
+                              class="opt-sw sw-trans"></span><span>Transparent</span></button><button type="button"
+                            class="country-option" role="option" data-value="Custom Color…"><span
+                              class="opt-sw sw-custom"></span><span>Custom Color…</span></button></div><input
+                          type="color" class="dd-color" value="#ffd84d" tabindex="-1" aria-hidden="true">
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            <div class="panel export-panel" id="exportBox" hidden>
+              <div class="ex-head"><span class="manual-title"><svg class="lab-ico" viewBox="0 0 24 24" fill="none"
+                    stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M9 7a3 3 0 0 1 6 0" />
+                    <path d="M6.6 21h10.8l1.3-8.2A6 6 0 0 0 12.8 7h-1.6a6 6 0 0 0-5.9 5.8z" />
+                  </svg>Target Export Limit</span><span class="ex-badge" id="exportValue">230 KB</span></div>
+              <input class="ex-range" id="exportRange" type="range" min="10" max="500" step="10" value="230"
+                aria-label="Target export size in KB">
+              <div class="ex-scale"><span>10 KB</span><span>500 KB</span></div>
+              <p class="ex-hint" id="exportHint"></p>
+            </div>
+              </div>
+            </div>
+            <div class="cam-popup" id="camPopup">
+              <div><span id="camPopupText"></span><button type="button" id="camPopupOk">OK</button></div>
+            </div>
+            <div class="panel preview-panel">
+              <div class="ck-title"><svg class="lab-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M7 3h8l4 4v14H7z" />
+                  <path d="M15 3v4h4M10 13l2 2 3.5-4" />
+                </svg>Upload Criterion Checklist</div>
+              <div class="cl-row"><span class="cl-label">Target Size</span><span class="cl-pill" id="checkSize">Awaiting Photo</span></div>
+              <div class="cl-row"><span class="cl-label">Dimensions</span><span class="cl-pill" id="checkDim">Awaiting Photo</span></div>
+              <div class="cl-row"><span class="cl-label">Head Tilt</span><span class="cl-pill" id="checkHead">Awaiting Photo</span></div>
+              <div class="cl-row"><span class="cl-label">Background</span><span class="cl-pill" id="checkBg">Awaiting Photo</span></div>
+              <div class="cl-row"><span class="cl-label">Glare</span><span class="cl-pill" id="checkGlasses">Awaiting Photo</span></div>
+              <div class="cl-row"><span class="cl-label">Face Blockage</span><span class="cl-pill" id="checkBlockage">Awaiting Photo</span></div>
+            </div>
+          </section>
+          <div class="photo-actions"><button class="photo-act" id="resetPhotoBtn" type="button" disabled><svg class="btn-ico"
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"
+                stroke-linejoin="round">
+                <path d="M3 12a9 9 0 1 0 3-6.7L3 8" />
+                <path d="M3 3v5h5" />
+              </svg>Revert Changes</button><button class="photo-act" id="removePhotoBtn" type="button" disabled><svg
+                class="btn-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+              </svg>Remove Photo</button></div>
+          <button class="download-btn" id="downloadBtn" type="button" disabled><svg class="btn-ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 4v11m-5-5 5 5 5-5M5 20h14" />
+            </svg>Download Photo</button>
+          <p class="footer-note">Your photo is processed privately for your export and is never stored or shared.</p>
+        </div>
+      </main>
+      <footer class="site-footer"><span>© 2026 TheFileGarage</span><button type="button">Legal Notice</button><button
+          type="button">Privacy Policy</button><button type="button">Terms of Service</button></footer>
+    </div>
+    
+    
+
+    <div class="treat-card" id="treatCard" role="dialog" aria-live="polite" aria-label="A sweet offer">
+      <div class="cb-views">
+        <div class="cb-view" id="cbAsk">
+          <h4 class="cb-title">Psst… fancy a cookie?</h4>
+          <p class="cb-text">We bake a few teeny-tiny cookies to remember your settings. Zero calories. We checked.</p>
+          <div class="cb-actions">
+            <button class="cb-btn yes" id="cbYes" type="button">Sweet!</button>
+            <button class="cb-btn no" id="cbNo" type="button">Sorry, I'm on a diet</button>
+          </div>
+        </div>
+        <div class="cb-view reply off" id="cbReply" aria-hidden="true">
+          <h4 class="cb-title" id="cbReplyTitle"></h4>
+          <p class="cb-text" id="cbReplyText"></p>
+        </div>
+      </div>
+    </div>
+    <div class="treat" id="treat" aria-hidden="true">
+      <div class="treat-hop" id="treatHop">
+        <div class="treat-spin" id="treatSpin">
+          <svg viewBox="0 0 100 100">
+            <circle cx="50" cy="50" r="48" fill="#d99a52" />
+            <circle cx="50" cy="50" r="48" fill="none" stroke="#b9772f" stroke-width="3" />
+            <circle cx="50" cy="50" r="40" fill="none" stroke="#e8b878" stroke-width="2" opacity=".6"
+              stroke-dasharray="3 6" />
+            <g fill="#4a2a1a">
+              <ellipse cx="30" cy="32" rx="8" ry="6" transform="rotate(20 30 32)" />
+              <ellipse cx="63" cy="25" rx="7" ry="5" transform="rotate(-25 63 25)" />
+              <ellipse cx="73" cy="52" rx="8" ry="6" transform="rotate(35 73 52)" />
+              <ellipse cx="48" cy="49" rx="7" ry="5" transform="rotate(-10 48 49)" />
+              <ellipse cx="27" cy="63" rx="8" ry="6" transform="rotate(-30 27 63)" />
+              <ellipse cx="54" cy="75" rx="8" ry="6" transform="rotate(15 54 75)" />
+              <ellipse cx="78" cy="73" rx="5" ry="4" />
+              <ellipse cx="18" cy="47" rx="4.5" ry="3.5" />
+              <ellipse cx="70" cy="34" rx="4" ry="3" />
+            </g>
+            <g fill="#6a4128" opacity=".7">
+              <ellipse cx="28" cy="30" rx="3" ry="2" transform="rotate(20 28 30)" />
+              <ellipse cx="61" cy="23" rx="2.5" ry="1.7" />
+              <ellipse cx="71" cy="50" rx="3" ry="2" />
+              <ellipse cx="25" cy="61" rx="3" ry="2" />
+              <ellipse cx="52" cy="73" rx="3" ry="2" />
+            </g>
+          </svg>
+        </div>
+      </div>
+    </div>
+    <div class="edit-modal" id="editModal" role="dialog" aria-modal="true" aria-label="Edit photo" hidden>
+      <div class="edit-dialog">
+        <div class="edit-body">
+          <div class="edit-stage-wrap">
+            <div class="edit-stage" id="editStage">
+              <img id="editImg" alt="Edit preview">
+              <div class="edit-crop-box" id="editCropBox">
+                <span class="edit-handle" data-handle="nw"></span>
+                <span class="edit-handle" data-handle="n"></span>
+                <span class="edit-handle" data-handle="ne"></span>
+                <span class="edit-handle" data-handle="e"></span>
+                <span class="edit-handle" data-handle="se"></span>
+                <span class="edit-handle" data-handle="s"></span>
+                <span class="edit-handle" data-handle="sw"></span>
+                <span class="edit-handle" data-handle="w"></span>
+              </div>
+            </div>
+          </div>
+          <div class="edit-tools">
+            <button class="edit-tool" id="editRotLeft" type="button"><svg class="edit-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg><span>Rotate -90°</span></button>
+            <button class="edit-tool" id="editRotRight" type="button"><svg class="edit-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7L21 8"/><path d="M21 3v5h-5"/></svg><span>Rotate 90°</span></button>
+            <button class="edit-tool" id="editFlipV" type="button"><svg class="edit-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h18"/><path d="M7 8V6a1 1 0 0 1 1-1h8a1 1 0 0 1 1 1v2"/><path d="M7 16v2a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-2"/></svg><span>Flip Vertical</span></button>
+            <button class="edit-tool" id="editFlipH" type="button"><svg class="edit-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v18"/><path d="M8 7H6a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h2"/><path d="M16 7h2a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1h-2"/></svg><span>Flip Horizontal</span></button>
+          </div>
+        </div>
+        <div class="edit-footer">
+          <button class="edit-btn edit-use" id="editUseBtn" type="button">Use</button>
+          <button class="edit-btn edit-close" id="editCloseBtn" type="button">Close</button>
+        </div>
+      </div>
+    </div>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/fingerprintjs/4.2.1/fp.min.js"></script>
+    <script src="api.js"></script>
+    <script src="presets.js"></script>
+    <script src="studio-core.js"></script>
+    <script src="photostudio.js"></script>
+  </body>
+
+  </html>

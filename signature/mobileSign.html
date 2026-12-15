@@ -1,0 +1,852 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<title>Sign here</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+<style>
+  /* ---- FileGarage tokens (same as the desktop site) ---- */
+  :root {
+    color-scheme: light;
+    --bg: #fbfaf7;
+    --surface: #fffefa;
+    --surface-soft: #f7f4ee;
+    --ink: #202124;
+    --muted: #77777b;
+    --line: #e9e5de;
+    --yellow: #ffd84d;
+    --green: #4f9b45;
+    --red: #e0463a;
+    --shadow: 0 14px 34px rgba(55, 43, 20, .10);
+    --board: #ffffff;
+    --board-dot: rgba(32, 33, 36, .075);
+    --frame-a: #f1f2f5;
+    --frame-b: #c3c7ce;
+    --gloss: .55;
+  }
+  body.dark {
+    color-scheme: dark;
+    --bg: #191a1d;
+    --surface: #222328;
+    --surface-soft: #2a2b30;
+    --ink: #f4f2ed;
+    --muted: #aaa9ad;
+    --line: #36373d;
+    --shadow: 0 14px 34px rgba(0, 0, 0, .35);
+    --board: #26272c;
+    --board-dot: rgba(244, 242, 237, .08);
+    --frame-a: #4c4d55;
+    --frame-b: #303136;
+    --gloss: .07;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html { -webkit-text-size-adjust: 100%; }
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: 100dvh;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Poppins", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+    touch-action: manipulation;
+    transition: background .25s, color .25s;
+  }
+  button { font: inherit; cursor: pointer; }
+
+  .page { width: 100%; max-width: 480px; margin: 0 auto; padding: 14px 16px 30px; }
+
+  /* ---- top bar ---- */
+  .top { display: flex; align-items: center; justify-content: space-between; padding: 4px 0 6px; }
+  .brand { display: flex; align-items: center; gap: 11px; font-size: 20px; font-weight: 800; letter-spacing: -.7px; }
+  .brand-mark {
+    width: 40px; height: 40px; border-radius: 12px; display: grid; place-items: center;
+    background: var(--yellow); box-shadow: inset 0 -3px 0 rgba(181, 132, 0, .12);
+  }
+  .brand-mark svg { width: 22px; height: 22px; }
+
+  /* same pill switch as the desktop site */
+  #themeToggle {
+    position: relative; width: 66px; height: 34px; padding: 0; border-radius: 999px;
+    background: #f6efd6; border: 1px solid #eadfb8; display: block; transition: background .25s, border-color .25s;
+  }
+  #themeToggle .tt-knob {
+    position: absolute; left: 3px; top: 3px; width: 26px; height: 26px; border-radius: 50%;
+    background: #ffd84d; box-shadow: 0 1px 4px rgba(120, 90, 0, .3);
+    transition: transform .28s cubic-bezier(.4, .2, .2, 1), background .25s;
+  }
+  #themeToggle svg { position: absolute; top: 8px; width: 16px; height: 16px; z-index: 1; transition: color .25s; }
+  #themeToggle .tt-sun { left: 8px; color: #252321; }
+  #themeToggle .tt-moon { right: 8px; color: #a39a7a; }
+  #themeToggle:focus-visible { outline: 2px solid #e6bf36; outline-offset: 2px; }
+  body.dark #themeToggle { background: #303137; border-color: #44454b; }
+  body.dark #themeToggle .tt-knob { transform: translateX(32px); }
+  body.dark #themeToggle .tt-sun { color: #8a8a90; }
+  body.dark #themeToggle .tt-moon { color: #252321; }
+
+  /* ---- hero ---- */
+  .hero { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 8px 0 14px; }
+  .hero-copy { position: relative; z-index: 2; min-width: 0; flex: 1 1 auto; }
+  .hero h1 { margin: 0 0 10px; font-size: clamp(25px, 7.3vw, 36px); line-height: 1.02; letter-spacing: -2px; font-weight: 800; }
+  .hero p { margin: 0; color: var(--muted); font-size: 14px; line-height: 1.5; max-width: 230px; }
+
+  .mascot-scene { position: relative; width: 168px; height: 188px; flex: 0 0 168px; display: flex; align-items: flex-end; justify-content: center; }
+  .blob { position: absolute; width: 148px; height: 148px; border-radius: 46% 54% 52% 48%; background: #fff2c9; right: 8px; top: 6px; transform: rotate(18deg); transition: background .25s; }
+  .blob:before { content: ""; position: absolute; width: 90px; height: 90px; border-radius: 50%; background: #fff5d9; left: -62px; top: 62px; transition: background .25s; }
+  body.dark .blob { background: #3a3523; }
+  body.dark .blob:before { background: #2f2b1e; }
+  .mascot-art {
+    position: relative; z-index: 1; width: 140px; height: 165px; overflow: visible;
+    animation: bob 4.5s ease-in-out infinite; filter: drop-shadow(0 9px 8px rgba(91, 52, 27, .08));
+  }
+  @keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-5px); } }
+
+  /* ---- sign pad: a plain white board with a slim frame; sign anywhere on it ---- */
+  .pad-frame {
+    padding: 8px; border-radius: 22px; background: linear-gradient(145deg, var(--frame-a), var(--frame-b));
+    box-shadow: var(--shadow), inset 0 1px 0 rgba(255, 255, 255, .6);
+    animation: rise .5s ease-out both;
+  }
+  @keyframes rise { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+  canvas#pad { display: block; width: 100%; height: 300px; border-radius: 15px; background: #fff; touch-action: none; cursor: crosshair; box-shadow: inset 0 2px 6px rgba(0, 0, 0, .08); }
+  #padTitle, #status { display: none !important; }
+
+  .row { display: flex; gap: 10px; margin-top: 16px; }
+  .row button {
+    flex: 1; padding: 13px 12px; border-radius: 999px; font-size: 14.5px; font-weight: 700; color: var(--ink);
+    transition: transform .15s, background .15s, opacity .15s;
+  }
+  .row button:active { transform: scale(.97); }
+  #clearBtn { background: #fff; border: 2px solid #f4c63d; }
+  #clearBtn:hover { background: #fff8dc; }
+  body.dark #clearBtn { background: transparent; }
+  body.dark #clearBtn:hover { background: rgba(255, 216, 77, .08); }
+  #doneBtn { border: 0; background: #ffd24a; color: #252321; box-shadow: inset 0 -2px 0 rgba(181, 132, 0, .12); }
+  #doneBtn:hover { background: #ffcf28; }
+  #doneBtn:disabled { background: var(--surface-soft); color: var(--muted); box-shadow: inset 0 0 0 1px var(--line); cursor: not-allowed; }
+
+  #msg { min-height: 22px; margin: 12px 0 0; font-size: 13.5px; font-weight: 600; line-height: 1.45; text-align: center; color: var(--muted); }
+  #msg[data-state="ok"] { color: var(--green); }
+  #msg[data-state="err"] { color: var(--red); }
+
+  .foot { margin: 20px 4px 0; text-align: center; color: var(--muted); font-size: 12px; line-height: 1.5; }
+
+  /* ---- "Sent!" full-screen celebration ---- */
+  .sent-ov {
+    position: fixed; inset: 0; z-index: 100; display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 24px; overflow: hidden; visibility: hidden; transform: translateY(100%); background: var(--bg);
+    transition: transform .65s cubic-bezier(.2, .8, .2, 1), visibility 0s .65s;
+  }
+  .sent-ov.on { visibility: visible; transform: none; transition-delay: 0s; }
+  .sent-in { display: flex; flex-direction: column; align-items: center; max-width: 360px; }
+  .sent-stage { width: 200px; margin: 0 auto 6px; }
+  .sent-stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sent-ov h2 { margin: 0 0 10px; font-size: 44px; line-height: 1; letter-spacing: -2.2px; font-weight: 800; }
+  .sent-ov p { margin: 0; color: var(--muted); font-size: 15.5px; line-height: 1.5; }
+  .sent-count { margin-top: 20px !important; padding: 9px 14px; white-space: nowrap; border-radius: 999px; background: var(--surface-soft); border: 1px solid var(--line); color: var(--ink) !important; font-size: 12.5px !important; font-weight: 600; }
+  .sent-count b { display: inline-block; min-width: 1ch; font-weight: 800; color: var(--ink); }
+  body.sent-open { overflow: hidden; }
+  @media (prefers-reduced-motion: reduce) { .sent-ov { transition: none; } }
+
+  @media (max-width: 370px) {
+    .mascot-scene { width: 138px; flex-basis: 138px; height: 160px; }
+    .mascot-art { width: 116px; height: 137px; }
+    .blob { width: 120px; height: 120px; }
+    .hero p { font-size: 13px; }
+  }
+  @media (prefers-reduced-motion: reduce) { .pad-frame { animation: none; } .mascot-art { animation: none; } }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <header class="top">
+    <div class="brand">
+      <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M3 7.5A2.5 2.5 0 0 1 5.5 5H10l2 2h6.5A2.5 2.5 0 0 1 21 9.5v8a2.5 2.5 0 0 1-2.5 2.5h-13A2.5 2.5 0 0 1 3 17.5v-10Z" fill="#252321" /></svg></span>
+      <span>FileGarage</span>
+    </div>
+    <button id="themeToggle" type="button" role="switch" aria-checked="false" aria-label="Toggle dark theme"><span class="tt-knob"></span>
+      <svg class="tt-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4" /><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" /></svg>
+      <svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" /></svg>
+    </button>
+  </header>
+
+  <section class="hero">
+    <div class="hero-copy">
+      <h1>Sign on<br>your phone</h1>
+      <p>Draw below and it lands on your laptop in a blink.</p>
+    </div>
+    <div class="mascot-scene" aria-label="FileGarage beaver mascot">
+      <div class="blob"></div>
+      <svg id="beaver" class="mascot-art" viewBox="0 0 469 552" role="img"
+                aria-label="FileGarage beaver holding a clipboard and tapping the signature line">
+                <defs>
+                  <clipPath id="clipEyeL"><circle cx="146" cy="126" r="36" /></clipPath>
+                  <clipPath id="clipEyeR"><circle cx="268" cy="126" r="27" /></clipPath>
+                  <clipPath id="clipLidL"><circle cx="146" cy="126" r="37.5" /></clipPath>
+                  <clipPath id="clipLidR"><circle cx="268" cy="126" r="28.5" /></clipPath>
+                </defs>
+                <path id="tail" d="M380,236 C432,214 469,262 469,306 C469,352 440,396 384,412 Z" fill="#5d3221" />
+                <ellipse id="footL" cx="143" cy="536" rx="34" ry="17" fill="#f28619" />
+                <ellipse id="footR" cx="266" cy="536" rx="39" ry="17" fill="#f28619" />
+                <g id="ears">
+                  <circle cx="93" cy="45" r="32" fill="#5d3422" />
+                  <circle cx="334" cy="43" r="32" fill="#5d3422" />
+                </g>
+                <path id="body" fill="#a36337" d="M232,3 C330,3 418,60 424,190 C430,320 420,430 395,490 C375,525 320,537 232,537 C144,537 92,525 72,490 C45,430 38,320 42,190 C48,60 134,3 232,3 Z" />
+                <path id="armL" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+                <g id="face">
+                  <g id="browLg">
+                    <path d="M104,86 Q130,66 162,70" fill="none" stroke="#5f2b13" stroke-width="6"
+                      stroke-linecap="round" />
+                  </g>
+                  <g id="browRg">
+                    <path d="M240,68 Q282,64 318,86" fill="none" stroke="#5f2b13" stroke-width="6"
+                      stroke-linecap="round" />
+                  </g>
+
+                  <circle cx="146" cy="126" r="36" fill="#fff" />
+                  <g clip-path="url(#clipEyeL)">
+                    <g id="pupL">
+                      <circle cx="153" cy="128" r="12.5" fill="#583225" />
+                    </g>
+                  </g>
+                  <path id="lidL" d="" fill="#a36337" clip-path="url(#clipLidL)" />
+                  <path id="lashL" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                    opacity="0" />
+
+                  <circle cx="268" cy="126" r="27" fill="#fff" />
+                  <g clip-path="url(#clipEyeR)">
+                    <g id="pupR">
+                      <circle cx="266" cy="128" r="11" fill="#583225" />
+                    </g>
+                  </g>
+                  <path id="lidR" d="" fill="#a36337" clip-path="url(#clipLidR)" />
+                  <path id="lashR" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                    opacity="0" />
+
+                  <path
+                    d="M215,138 C250,138 268,160 268,205 C268,240 250,252 215,252 C180,252 162,240 162,205 C162,160 180,138 215,138 Z"
+                    fill="#d48a27" />
+                  <path d="M210,176 L210,248" fill="none" stroke="#62321e" stroke-width="4.5" stroke-linecap="round" />
+                  <path id="mouth" d="M146,222 C150,246 178,254 210,248 C242,254 272,246 276,222" fill="none" stroke="#62321e"
+                    stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+                  <path d="M186,158 C186,146 234,146 234,158 C234,172 218,183 210,183 C202,183 186,172 186,158 Z"
+                    fill="#5f3423" />
+                  <path d="M190,250 H234 V268 a6,6 0 0 1 -6,6 H196 a6,6 0 0 1 -6,-6 Z" fill="#ede9e6" />
+                  <path d="M212,250 V274" stroke="#c9c3be" stroke-width="2" />
+                  <path id="chin" d="M165,292 C190,306 232,306 256,288" fill="none" stroke="#965632" stroke-width="5"
+                    stroke-linecap="round" />
+                
+                  <g id="anger" transform="translate(404 52)" opacity="0">
+                    <path d="M-12,-12 q8,2 8,10 M12,-12 q-8,2 -8,10 M-12,12 q8,-2 8,-10 M12,12 q-8,-2 -8,-10" fill="none" stroke="#e24a3b" stroke-width="5" stroke-linecap="round" />
+                  </g>
+                </g>
+                <g id="clip">
+                  <rect x="-74" y="-94" width="148" height="188" rx="11" fill="#b27a45" />
+                  <rect x="-74" y="-94" width="148" height="188" rx="11" fill="none" stroke="#8e5d30" stroke-width="3" />
+                  <rect x="-62" y="-80" width="124" height="166" rx="4" fill="#fffefa" />
+                  <rect x="-50" y="-66" width="64" height="9" rx="3" fill="#cfc6b4" />
+                  <path d="M-50,-44 H48 M-50,-30 H48 M-50,-16 H48 M-50,-2 H30 M-50,12 H40" stroke="#e3dccb" stroke-width="4" stroke-linecap="round" />
+                  <path d="M-48,38 l14,14 M-34,38 l-14,14" stroke="#d6453a" stroke-width="4.5" stroke-linecap="round" />
+                  <path d="M-28,56 H52" stroke="#6b6558" stroke-width="2.5" stroke-linecap="round" />
+                  <path id="sigInk" d="M-26,52 c6,-22 12,-24 14,-6 c2,12 9,-4 15,-12 c5,-8 11,14 20,2 s12,-6 18,-5" pathLength="1" fill="none" stroke="#1d4ed8" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" stroke-dasharray="1" stroke-dashoffset="1" opacity="0" />
+                  <rect x="-24" y="-98" width="48" height="20" rx="5" fill="#9aa0a8" />
+                  <rect x="-14" y="-104" width="28" height="10" rx="4" fill="#7b818a" />
+                </g>
+                <path id="armR" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+                <g id="pawL">
+                  <ellipse cx="0" cy="0" rx="17" ry="20" fill="#7d4426" />
+                  <path d="M3,-8 h9 M2,0 h10 M3,8 h9" stroke="#5d3221" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                </g>
+                <g id="pawR">
+                  <ellipse cx="0" cy="0" rx="17" ry="20" fill="#7d4426" />
+                  <path d="M-12,-8 h9 M-12,0 h10 M-12,8 h9" stroke="#5d3221" stroke-width="2.5" stroke-linecap="round" fill="none" />
+                </g>
+                <g id="puffs" fill="#fff">
+                  <circle cx="228" cy="314" r="5" opacity="0" />
+                  <circle cx="238" cy="314" r="6.5" opacity="0" />
+                  <circle cx="248" cy="314" r="8" opacity="0" />
+                </g>
+              </svg>
+    </div>
+  </section>
+
+  <main>
+    <h2 id="padTitle" hidden>Draw your signature</h2>
+    <div id="status" hidden>Connecting…</div>
+    <div class="pad-frame"><canvas id="pad"></canvas></div>
+    <div class="row">
+      <button id="clearBtn">Clear</button>
+      <button id="doneBtn">Upload</button>
+    </div>
+    <div id="msg" aria-live="polite"></div>
+  </main>
+
+  <p class="foot">Your signature goes straight to the laptop that showed the QR code.</p>
+</div>
+
+<div class="sent-ov" id="sentOv" role="status" aria-live="polite" aria-hidden="true">
+  <div class="sent-in">
+    <div class="sent-stage" id="sentStage">
+      <svg id="cjSvg" viewBox="0 -130 469 730" role="img" aria-label="The beaver jumps for joy with both paws in the air">
+        <ellipse id="cjShadow" cx="232" cy="580" rx="125" ry="12" fill="rgba(40,25,10,.2)" />
+        <path id="cjLegL" d="" fill="none" stroke="#8a5230" stroke-width="40" stroke-linecap="round" />
+        <path id="cjLegR" d="" fill="none" stroke="#8a5230" stroke-width="40" stroke-linecap="round" />
+        <ellipse id="cjFootL" cx="143" cy="563" rx="34" ry="17" fill="#f28619" />
+        <ellipse id="cjFootR" cx="266" cy="563" rx="39" ry="17" fill="#f28619" />
+        <g id="cjBody">
+          <path id="cjTail" d="M380,236 C432,214 469,262 469,306 C469,352 440,396 384,412 Z" fill="#5d3221" />
+          <g id="cjEars"><circle cx="93" cy="45" r="32" fill="#5d3422" /><circle cx="334" cy="43" r="32" fill="#5d3422" /></g>
+          <path fill="#a36337" d="M232,3 C330,3 418,60 424,190 C430,320 420,430 395,490 C375,525 320,537 232,537 C144,537 92,525 72,490 C45,430 38,320 42,190 C48,60 134,3 232,3 Z" />
+          <g id="cjFace">
+            <path id="cjBrowL" d="M104,86 Q130,66 162,70" fill="none" stroke="#5f2b13" stroke-width="6" stroke-linecap="round" />
+            <path id="cjBrowR" d="M240,68 Q282,64 318,86" fill="none" stroke="#5f2b13" stroke-width="6" stroke-linecap="round" />
+            <g id="cjEyes">
+              <circle cx="146" cy="126" r="36" fill="#fff" /><circle id="cjPupL" cx="146" cy="122" r="12.5" fill="#583225" />
+              <circle cx="268" cy="126" r="27" fill="#fff" /><circle id="cjPupR" cx="266" cy="122" r="11" fill="#583225" />
+            </g>
+            <g id="cjHappy" opacity="0">
+              <path d="M112,138 Q146,92 180,138" fill="none" stroke="#5f2b13" stroke-width="9" stroke-linecap="round" />
+              <path d="M240,134 Q268,98 296,134" fill="none" stroke="#5f2b13" stroke-width="8" stroke-linecap="round" />
+            </g>
+            <path d="M215,138 C250,138 268,160 268,205 C268,240 250,252 215,252 C180,252 162,240 162,205 C162,160 180,138 215,138 Z" fill="#d48a27" />
+            <path d="M210,176 L210,248" fill="none" stroke="#62321e" stroke-width="4.5" stroke-linecap="round" />
+            <path id="cjSmile" d="M146,222 C150,246 178,254 210,248 C242,254 272,246 276,222" fill="none" stroke="#62321e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+            <g id="cjMouth" opacity="0"><path d="M170,240 C176,257 192,259 210,257 C228,259 246,257 252,240 C250,304 172,304 170,240 Z" fill="#5a1f17" /><ellipse cx="211" cy="291" rx="16" ry="8" fill="#e0675a" /></g>
+            <path d="M186,158 C186,146 234,146 234,158 C234,172 218,183 210,183 C202,183 186,172 186,158 Z" fill="#5f3423" />
+            <path d="M190,250 H234 V268 a6,6 0 0 1 -6,6 H196 a6,6 0 0 1 -6,-6 Z" fill="#ede9e6" />
+            <path d="M212,250 V274" stroke="#c9c3be" stroke-width="2" />
+            
+          </g>
+          <path id="cjArmL" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+          <path id="cjArmR" d="" fill="none" stroke="#98582f" stroke-width="38" stroke-linecap="round" stroke-linejoin="round" />
+          <g id="cjPawL"><ellipse rx="17" ry="20" fill="#7d4426" /><path d="M-9,-9 v-7 M0,-12 v-8 M9,-9 v-7" stroke="#5d3221" stroke-width="5" stroke-linecap="round" fill="none" /></g>
+          <g id="cjPawR"><ellipse rx="17" ry="20" fill="#7d4426" /><path d="M-9,-9 v-7 M0,-12 v-8 M9,-9 v-7" stroke="#5d3221" stroke-width="5" stroke-linecap="round" fill="none" /></g>
+        </g>
+      </svg>
+    </div>
+    <h2>Sent!</h2>
+    <p>You can return to your laptop now.</p>
+    <p class="sent-count" id="sentCount">This window will automatically close in <b id="sentSecs">5</b> <span id="sentUnit">seconds</span></p>
+  </div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+  import { getFirestore, doc, setDoc } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+  // ⬇️ SAME FIREBASE CONFIG AS the desktop app / prototype ⬇️
+  const firebaseConfig = {
+    apiKey: "AIzaSyD-JvqaiLTHhbjBZmp2zEeF-yVmb7sXnok",
+    authDomain: "signature-71f9a.firebaseapp.com",
+    projectId: "signature-71f9a",
+    storageBucket: "signature-71f9a.firebasestorage.app",
+    messagingSenderId: "259820401618",
+    appId: "1:259820401618:web:29a3d7fb4209dd3f7c4e0b",
+    measurementId: "G-LPJVXVZCYY"
+  };
+
+  const app = initializeApp(firebaseConfig);
+  const db = getFirestore(app);
+
+  const params = new URLSearchParams(location.search);
+  const sessionId = params.get('session');
+  const msg = document.getElementById('msg');
+  const status = document.getElementById('status');
+
+  // Optional custom prompt (e.g. "Write your self-attestation + date") set by whichever
+  // desktop tab generated the QR code — defaults to the plain signature prompt.
+  const label = params.get('label');
+  if (label) {
+    document.getElementById('padTitle').textContent = `✍️ ${label}`;
+  }
+
+  if (!sessionId) {
+    status.textContent = '⚠️ No session found.';
+    msg.textContent = '⚠️ No session found. Please scan the QR code again.';
+    document.getElementById('doneBtn').disabled = true;
+  } else {
+    status.textContent = 'Session Connected';
+    setDoc(doc(db, "signatures", sessionId), { connected: true }, { merge: true }).catch(() => {});
+  }
+
+  // --- Canvas signature drawing (transparent background, matches the desktop clean-up pipeline) ---
+  const canvas = document.getElementById('pad');
+  const ctx = canvas.getContext('2d');
+
+  function resizeCanvas() {
+    const ratio = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    canvas.width = rect.width * ratio;
+    canvas.height = rect.height * ratio;
+    ctx.scale(ratio, ratio);
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = '#111';
+    // Fill with solid white so the exported PNG is fully opaque, matching the
+    // desktop "Draw" pad's canvas. The cleaning pipeline (cleanSignatureCanvas)
+    // reads ink vs. paper purely from RGB luminance and ignores alpha, so a
+    // transparent background gets misread as solid black ink.
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+  }
+  resizeCanvas();
+
+  let drawing = false, lastX = 0, lastY = 0;
+
+  function getPos(e) {
+    const rect = canvas.getBoundingClientRect();
+    const t = e.touches ? e.touches[0] : e;
+    return { x: t.clientX - rect.left, y: t.clientY - rect.top };
+  }
+
+  function start(e) {
+    e.preventDefault();
+    drawing = true;
+    const p = getPos(e);
+    lastX = p.x; lastY = p.y;
+  }
+  function move(e) {
+    if (!drawing) return;
+    e.preventDefault();
+    const p = getPos(e);
+    ctx.beginPath();
+    ctx.moveTo(lastX, lastY);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastX = p.x; lastY = p.y;
+  }
+  function end(e) { drawing = false; }
+
+  canvas.addEventListener('mousedown', start);
+  canvas.addEventListener('mousemove', move);
+  canvas.addEventListener('mouseup', end);
+  canvas.addEventListener('mouseleave', end);
+  canvas.addEventListener('touchstart', start, { passive:false });
+  canvas.addEventListener('touchmove', move, { passive:false });
+  canvas.addEventListener('touchend', end);
+
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    const rect = canvas.getBoundingClientRect();
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, rect.width, rect.height);
+  });
+
+  document.getElementById('doneBtn').addEventListener('click', async () => {
+    if (!sessionId) return;
+    // Canvas is pre-filled white (see resizeCanvas/clearBtn), so this exports an
+    // opaque white-paper PNG — same as the desktop "Draw" pad's canvas — which
+    // cleanSignatureCanvas needs since it reads ink vs. paper from RGB luminance
+    // only and doesn't look at the alpha channel.
+    const dataUrl = canvas.toDataURL('image/png');
+    msg.textContent = 'Uploading…';
+    try {
+      await setDoc(doc(db, "signatures", sessionId), {
+        image: dataUrl,
+        signedAt: Date.now()
+      });
+      msg.textContent = '✅ Sent! You can return to your laptop now.';
+      document.getElementById('doneBtn').disabled = true;
+    } catch (err) {
+      console.error(err);
+      msg.textContent = '❌ Upload failed. Check your connection and try again.';
+    }
+  });
+</script>
+
+<script>
+/* ===== Front-end only: theme, hint, status colours, and the beaver. The signing backend above is untouched. ===== */
+(function () {
+  // theme switch (same control as the FileGarage site)
+  var tt = document.getElementById('themeToggle');
+  function setDark(on) { document.body.classList.toggle('dark', on); tt.setAttribute('aria-checked', on ? 'true' : 'false'); }
+  tt.addEventListener('click', function () { setDark(!document.body.classList.contains('dark')); });
+  try { if (window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches) setDark(true); } catch (e) {}
+
+
+  // colour the status chip and the message from the text the backend writes
+  function watch(id, fn) {
+    var n = document.getElementById(id); if (!n) return;
+    var run = function () { n.setAttribute('data-state', fn(n.textContent || '')); };
+    new MutationObserver(run).observe(n, { childList: true, characterData: true, subtree: true }); run();
+  }
+  // the backend writes "✍️ <label>" into the title; drop the hand emoji (no backend change)
+  var pt = document.getElementById('padTitle');
+  function stripHand() { var s = pt.textContent, n = s.replace(/^\s*\u270D\uFE0F?\s*/, ''); if (n !== s) pt.textContent = n; }
+  new MutationObserver(stripHand).observe(pt, { childList: true, characterData: true, subtree: true }); stripHand();
+
+  // full-screen "Sent!" screen: slides up, a different beaver jumps for joy (legs + both paws up), 5s countdown, then closes
+  var sentShown = false;
+  function jumpBeaver() {
+    var svg = document.getElementById('cjSvg'); if (!svg) return;
+    var $ = function (s) { return svg.querySelector(s); };
+    var el = { body: $('#cjBody'), tail: $('#cjTail'), ears: $('#cjEars'), face: $('#cjFace'), shadow: $('#cjShadow'),
+      legL: $('#cjLegL'), legR: $('#cjLegR'), footL: $('#cjFootL'), footR: $('#cjFootR'),
+      armL: $('#cjArmL'), armR: $('#cjArmR'), pawL: $('#cjPawL'), pawR: $('#cjPawR'),
+      browL: $('#cjBrowL'), browR: $('#cjBrowR'), pupL: $('#cjPupL'), pupR: $('#cjPupR'),
+      eyes: $('#cjEyes'), happy: $('#cjHappy'), mouth: $('#cjMouth'), smile: $('#cjSmile') };
+    var T = 1.5, G = 563;                                   // hop length (s), foot-centre height when standing
+    var EASE = { io: function (u) { return u < .5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2; }, out: function (u) { return 1 - (1 - u) * (1 - u); },
+      inn: function (u) { return u * u; }, back: function (u) { var c1 = 1.5, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); }, lin: function (u) { return u; } };
+    function track(keys) { return function (t) {
+      if (t <= keys[0][0]) return keys[0][1];
+      for (var i = 1; i < keys.length; i++) if (t <= keys[i][0]) { var a = keys[i - 1], b = keys[i]; return a[1] + (b[1] - a[1]) * EASE[b[2] || 'lin']((t - a[0]) / (b[0] - a[0])); }
+      return keys[keys.length - 1][1]; }; }
+    var clamp = function (v) { return Math.max(0, Math.min(1, v)); }, lerp = function (a, b, k) { return a + (b - a) * k; };
+    var smooth = function (a, b, t) { var u = clamp((t - a) / (b - a)); return u * u * (3 - 2 * u); };
+    // crouch, spring up off the ground, float, drop, squat on landing, stand and cheer
+    var dyT = track([[0, 0], [.3, 26, 'io'], [.38, 26], [.66, -104, 'out'], [1.0, 16, 'inn'], [1.14, 0, 'out'], [T, 0]]);
+    var armT = track([[0, 1], [.26, .05, 'io'], [.38, .05], [.54, 1, 'back'], [T, 1]]);   // arms swing down for the crouch, then are flung up
+    var rotT = track([[0, 0], [.4, 0], [.6, -6, 'io'], [.82, 6, 'io'], [1.0, 0, 'io'], [T, 0]]);
+    var SH = [[78, 305], [388, 305]], UP = [[22, 86], [446, 86]], DN = [[58, 448], [410, 448]];
+    function arm(i, a, t) {
+      var side = i ? 1 : -1, w = a * (Math.sin(t * 16 + i * 2) * 7), px = lerp(DN[i][0], UP[i][0], a) + side * w * .4, py = lerp(DN[i][1], UP[i][1], a) + w;
+      var mx = (SH[i][0] + px) / 2 + side * (26 + 10 * a), my = (SH[i][1] + py) / 2;
+      return { d: 'M' + SH[i][0] + ',' + SH[i][1] + ' Q' + (2 * mx - (SH[i][0] + px) / 2).toFixed(1) + ',' + (2 * my - (SH[i][1] + py) / 2).toFixed(1) + ' ' + px.toFixed(1) + ',' + py.toFixed(1),
+               tf: 'translate(' + px.toFixed(1) + ' ' + py.toFixed(1) + ') rotate(' + lerp(180, side * 14 + side * Math.sin(t * 16 + i * 2) * 8 * a, a).toFixed(1) + ')' };
+    }
+    function leg(el_, foot, x, fx, dy, ext, crouch, side) {
+      var hipY = 522 + dy, fy = Math.min(G, G + dy + ext);
+      var bend = 20 * crouch * side;                                        // knees push outward in the squat
+      el_.setAttribute('d', 'M' + x + ',' + hipY.toFixed(1) + ' Q' + (x + bend).toFixed(1) + ',' + ((hipY + fy) / 2).toFixed(1) + ' ' + fx + ',' + fy.toFixed(1));
+      var air = clamp((G - fy) / 30);
+      foot.setAttribute('cy', fy.toFixed(1)); foot.setAttribute('rx', (side < 0 ? 34 : 39) - 5 * air); foot.setAttribute('ry', 17 + 5 * air);
+      foot.setAttribute('transform', 'rotate(' + (side * 8 * air).toFixed(1) + ' ' + fx + ' ' + fy.toFixed(1) + ')');
+      return fy;
+    }
+    function render(t) {
+      var dy = dyT(t), a = armT(t), crouch = clamp(dy / 26), up = clamp(-dy / 100);
+      var ext = 14 * smooth(.3, .44, t) * (1 - smooth(.92, 1.04, t));
+      var h = clamp(-dy / 26);                                              // airborne amount
+      var sx = 1 + .07 * crouch - .04 * up, sy = 1 - .08 * crouch + .06 * up;
+      el.body.setAttribute('transform', 'translate(0 ' + dy.toFixed(2) + ') rotate(' + rotT(t).toFixed(2) + ' 232 300) translate(232 537) scale(' + sx.toFixed(3) + ' ' + sy.toFixed(3) + ') translate(-232 -537)');
+      var fyL = leg(el.legL, el.footL, 150, 143, dy, ext, crouch, -1); leg(el.legR, el.footR, 262, 266, dy, ext, crouch, 1);
+      var air = clamp((G - fyL) / 60);
+      el.shadow.setAttribute('transform', 'translate(232 580) scale(' + (1 - .45 * air).toFixed(3) + ') translate(-232 -580)'); el.shadow.setAttribute('opacity', (1 - .55 * air).toFixed(2));
+      var L = arm(0, a, t), R = arm(1, a, t);
+      el.armL.setAttribute('d', L.d); el.armR.setAttribute('d', R.d); el.pawL.setAttribute('transform', L.tf); el.pawR.setAttribute('transform', R.tf);
+      el.eyes.setAttribute('opacity', (1 - h).toFixed(2)); el.happy.setAttribute('opacity', h.toFixed(2)); el.mouth.setAttribute('opacity', clamp(h * 1.3).toFixed(2)); el.smile.setAttribute('opacity', (1 - clamp(h * 1.3)).toFixed(2));
+      el.pupL.setAttribute('cy', 122 - 2 * crouch); el.pupR.setAttribute('cy', 122 - 2 * crouch);
+      var br = -9 * a - 4 * h;
+      el.browL.setAttribute('transform', 'translate(0 ' + br.toFixed(1) + ') rotate(-6 133 78)'); el.browR.setAttribute('transform', 'translate(0 ' + br.toFixed(1) + ') rotate(6 279 77)');
+      var ht = 'translate(0 ' + (-3 * up).toFixed(1) + ') rotate(' + (rotT(t) * -.6).toFixed(2) + ' 232 260)';
+      el.face.setAttribute('transform', ht); el.ears.setAttribute('transform', 'translate(0 ' + (-5 * up + 3 * Math.sin(t * 18)).toFixed(1) + ')');
+      el.tail.setAttribute('transform', 'rotate(' + (Math.sin(t * 20) * 11 * (.3 + h)).toFixed(1) + ' 386 320)');
+    }
+    if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { render(.62); return; }
+    var t0 = performance.now();
+    (function frame(now) { render(((now - t0) / 1000) % T); requestAnimationFrame(frame); })(t0);
+  }
+
+  function showSent() {
+    if (sentShown) return; sentShown = true;
+    var ov = document.getElementById('sentOv');
+    ov.setAttribute('aria-hidden', 'false'); document.body.classList.add('sent-open');
+    requestAnimationFrame(function () { requestAnimationFrame(function () { ov.classList.add('on'); }); });
+    jumpBeaver();
+    var n = 5, secs = document.getElementById('sentSecs'), unit = document.getElementById('sentUnit'), line = document.getElementById('sentCount');
+    var iv = setInterval(function () {
+      n--;
+      if (n > 0) { secs.textContent = n; unit.textContent = n === 1 ? 'second' : 'seconds'; return; }
+      clearInterval(iv);
+      try { window.close(); } catch (e) {}
+      setTimeout(function () { line.textContent = 'All done. You can close this tab now.'; }, 400);   // browsers only let a page close itself if a script opened it
+    }, 1000);
+  }
+
+  // beaver moods: signature sent -> happy; cleared afterwards -> surprised, then back to nagging
+  var happy = false;
+  function mood(has) { if (has === happy) return; happy = has; window.dispatchEvent(new CustomEvent('sigstate', { detail: { has: has } })); }
+  document.getElementById('clearBtn').addEventListener('click', function () { mood(false); });
+  new MutationObserver(function () { if (/✅|sent/i.test(document.getElementById('msg').textContent || '')) showSent(); })
+    .observe(document.getElementById('msg'), { childList: true, characterData: true, subtree: true });
+
+  watch('status', function (s) { return /⚠|❌|no session/i.test(s) ? 'warn' : /connected/i.test(s) ? 'ok' : ''; });
+  watch('msg', function (s) { return /✅|sent/i.test(s) ? 'ok' : /❌|⚠|failed|no session/i.test(s) ? 'err' : ''; });
+})();
+
+/* ===== Beaver: copied from the FileGarage signature page (nag / happy / surprise moods) ===== */
+/* Beaver mascot: "sign here!" clipboard animation.
+   - nag mood: presents the clipboard, taps the signature line, gets frustrated, relaxes, repeats (7.2s loop)
+   - happy mood: signature loaded -> happy double nod, THEN the signature appears on the pad, paw pump, idle
+   - surprise mood: signature removed -> head shake in surprise, then back to the impatient nag loop
+   Switching moods is cross-faded; the page fires  window 'sigstate' {detail:{has:boolean}}  events. */
+(function () {
+  const svg = document.getElementById('beaver');
+  if (!svg) return;
+  const $ = s => svg.querySelector(s);
+  const el = {
+    face: $('#face'), ears: $('#ears'), tail: $('#tail'), footL: $('#footL'), footR: $('#footR'),
+    armL: $('#armL'), armR: $('#armR'), clip: $('#clip'), pawL: $('#pawL'), pawR: $('#pawR'),
+    browL: $('#browLg'), browR: $('#browRg'), pupL: $('#pupL'), pupR: $('#pupR'),
+    lidL: $('#lidL'), lidR: $('#lidR'), lashL: $('#lashL'), lashR: $('#lashR'),
+    mouth: $('#mouth'), chin: $('#chin'), anger: $('#anger'), sigInk: $('#sigInk'),
+    puffs: Array.from(svg.querySelectorAll('#puffs circle'))
+  };
+
+  const T = 7.2;
+  const EASE = {
+    io: u => (u < .5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2),
+    back: u => { const c1 = 1.2, c3 = c1 + 1; return 1 + c3 * Math.pow(u - 1, 3) + c1 * Math.pow(u - 1, 2); },
+    lin: u => u
+  };
+  function track(keys) {
+    return t => {
+      if (t <= keys[0][0]) return keys[0][1];
+      for (let i = 1; i < keys.length; i++) {
+        if (t <= keys[i][0]) {
+          const [t0, v0] = keys[i - 1], [t1, v1, e] = keys[i];
+          return v0 + (v1 - v0) * EASE[e || 'lin']((t - t0) / (t1 - t0));
+        }
+      }
+      return keys[keys.length - 1][1];
+    };
+  }
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const lerp = (a, b, k) => a + (b - a) * k;
+  const ease = EASE.io;
+  const win = (t, a, b) => { const u = (t - a) / (b - a); return u <= 0 || u >= 1 ? 0 : Math.sqrt(Math.sin(Math.PI * u)); };
+
+  /* ---------------- geometry ---------------- */
+  const SH_L = [78, 305], SH_R = [388, 305];
+  const wp = P => {
+    const a = P.cr * Math.PI / 180, c = Math.cos(a), s = Math.sin(a);
+    return (lx, ly) => [P.cx + (lx * c - ly * s) * P.cs, P.cy + (lx * s + ly * c) * P.cs];
+  };
+  // elbow always sits below + outside the shoulder->paw line (never flips, so no "M" shapes)
+  function armPath(sx, sy, px, py, Lbase, side, hs) {
+    const dx = px - sx, dy = py - sy, d = Math.hypot(dx, dy) || 1;
+    const L = Math.max(Lbase, d * .56);
+    const h = Math.sqrt(Math.max(0, L * L - d * d / 4)) * hs;
+    const mx = (sx + px) / 2, my = (sy + py) / 2;
+    const ex = mx + side * h * .55, ey = my + h * .83;
+    return `M${sx},${sy} Q${(2 * ex - mx).toFixed(1)},${(2 * ey - my).toFixed(1)} ${px.toFixed(1)},${py.toFixed(1)}`;
+  }
+  function setEye(lid, lash, cx, cy, r, c) {
+    const sag = r * .42;
+    const edge = cy - r + (2 * r + r * .15) * clamp01(c);
+    const x0 = cx - r - 4, x1 = cx + r + 4;
+    lid.setAttribute('d', c <= .001 ? '' :
+      `M${x0},${cy - r - 6} L${x1},${cy - r - 6} L${x1},${edge} Q${cx},${edge + 2 * sag} ${x0},${edge} Z`);
+    lash.setAttribute('d', `M${cx - r * .97},${edge} Q${cx},${edge + 2 * sag} ${cx + r * .97},${edge}`);
+    lash.setAttribute('opacity', clamp01((c - .55) / .35));
+  }
+  const MOUTH_SMILE = [146, 222, 150, 246, 178, 254, 210, 248, 242, 254, 272, 246, 276, 222];
+  const MOUTH_FROWN = [150, 256, 160, 238, 186, 234, 210, 234, 234, 234, 260, 238, 270, 256];
+  const CHIN_SMILE = [165, 292, 190, 306, 232, 306, 256, 288];
+  const CHIN_FROWN = [165, 304, 190, 294, 232, 294, 256, 302];
+  const mix = (a, b, m) => a.map((v, i) => (v + (b[i] - v) * m).toFixed(1));
+  const mouthD = m => { const p = mix(MOUTH_SMILE, MOUTH_FROWN, m); return `M${p[0]},${p[1]} C${p[2]},${p[3]} ${p[4]},${p[5]} ${p[6]},${p[7]} C${p[8]},${p[9]} ${p[10]},${p[11]} ${p[12]},${p[13]}`; };
+  const chinD = m => { const p = mix(CHIN_SMILE, CHIN_FROWN, m); return `M${p[0]},${p[1]} C${p[2]},${p[3]} ${p[4]},${p[5]} ${p[6]},${p[7]}`; };
+
+  /* ---------------- "nag" mood: 7.2s loop ---------------- */
+  const nLift = track([[0, 0], [.12, 0], [.75, 1, 'back'], [5.5, 1], [6.2, 0, 'io'], [T, 0]]);
+  const nReach = track([[0, 0], [.8, 0], [1.15, 1, 'io'], [5.45, 1], [5.85, 0, 'io'], [T, 0]]);
+  const nAng = track([[0, 0], [2.0, 0], [2.9, .35, 'io'], [3.3, .6, 'io'], [4.1, 1, 'io'], [5.4, 1], [5.9, 0, 'io'], [T, 0]]);
+  const nRaise = track([[0, 0], [.2, 0], [.7, 1, 'io'], [1.9, 1], [2.5, .4, 'io'], [3.0, 0, 'io'], [T, 0]]);
+  const nSkep = track([[0, 0], [1.9, 0], [2.3, 1, 'io'], [2.9, 1], [3.2, 0, 'io'], [T, 0]]);
+  const nLook = track([[0, 0], [.9, 0], [1.0, 1], [1.75, 1], [2.0, 0, 'io'], [3.0, 0], [3.1, .6], [5.4, .6], [5.9, 0, 'io'], [T, 0]]);
+  const nRot = track([[0, 0], [1.0, 3, 'io'], [2.0, 6, 'io'], [2.8, 2, 'io'], [3.8, -2, 'io'], [5.3, -2], [5.9, 0, 'io'], [T, 0]]);
+  const nTy = track([[0, 0], [.75, -2, 'io'], [2.4, -2], [3.2, 3, 'io'], [5.3, 5], [5.9, 0, 'io'], [T, 0]]);
+  // a polite pair of taps, then a rising run of angrier ones
+  const TAPS = [1.05, 1.55, 3.0, 3.42, 3.76, 4.04, 4.28, 4.49, 4.68, 4.85, 5.0, 5.14];
+  function contactAt(t) {
+    let m = 0;
+    for (let i = 0; i < TAPS.length; i++) {
+      const prev = i ? TAPS[i - 1] : -9, next = i < TAPS.length - 1 ? TAPS[i + 1] : 99;
+      const w = Math.min(.1, (TAPS[i] - prev) * .45, (next - TAPS[i]) * .45);
+      const d = Math.abs(t - TAPS[i]);
+      if (d < w) m = Math.max(m, 1 - d / w);
+    }
+    return m;
+  }
+  const NAG_BLINKS = [.3, 2.45, 6.95];
+  const blinkAt = (t, list) => list.reduce((m, b) => { const d = Math.abs(t - b); return Math.max(m, d < .09 ? 1 - d / .09 : 0); }, 0);
+
+  const KEYS = ['cx', 'cy', 'cs', 'cr', 'lx', 'ly', 'rx', 'ry', 'lHs', 'rHs', 'hRot', 'hTx', 'hTy', 'bLy', 'bLa', 'bRy', 'bRa',
+    'pupX', 'pupY', 'lid', 'mouth', 'anger', 'tail', 'fL', 'fR', 'puff', 'sig', 'blink'];
+  const base = () => { const o = {}; KEYS.forEach(k => { o[k] = 0; }); return o; };
+
+  function nagParams(t) {
+    const lift = nLift(t), reach = nReach(t), ang = nAng(t), con = contactAt(t);
+    const rage = win(t, 4.3, 5.5);
+    const P = base();
+    P.cx = 232 + Math.sin(t * 38) * 1.8 * rage * lift;
+    P.cy = lerp(452, 406, lift) + 3 * con * reach * lift;
+    P.cs = lerp(.86, 1, lift) * (1 + .05 * ang * lift);
+    P.cr = lerp(5, -1.5, lift) + Math.sin(t * 41) * 2.4 * rage * lift - 2.6 * con * reach * lift;
+    const w = wp(P);
+    const L = w(-72, 10), H = w(72, 10), hov = w(-6, 30 - 8 * ang), ln = w(-16, 52);
+    P.lx = L[0]; P.ly = L[1];
+    P.rx = lerp(H[0], lerp(hov[0], ln[0], con), reach);
+    P.ry = lerp(H[1], lerp(hov[1], ln[1], con), reach);
+    P.lHs = .6; P.rHs = lerp(.6, .8, reach);
+    P.hRot = nRot(t);
+    P.hTx = Math.sin(t * 37) * 1.6 * rage;
+    P.hTy = nTy(t) + Math.abs(Math.sin(t * 30)) * 1.2 * rage;
+    const raise = nRaise(t), skep = nSkep(t);
+    P.bLy = -8 * raise - 9 * skep + 5 * ang;
+    P.bLa = 17 * ang;
+    P.bRy = -8 * raise + 5 * ang;
+    P.bRa = -17 * ang;
+    const look = nLook(t);
+    P.pupX = Math.sin(t * 2.2) * 1.5 * (1 - look);
+    P.pupY = lerp(-1, 9, look);
+    P.lid = .22 * ang;
+    P.mouth = ang;
+    P.anger = clamp01((ang - .7) / .3) * (.65 + .35 * Math.sin(t * 16));
+    P.tail = Math.sin(t * 28) * 10 * win(t, 4.5, 5.5);
+    P.fL = -6 * Math.max(0, Math.sin(t * 22)) * rage;
+    P.fR = -6 * Math.max(0, -Math.sin(t * 22)) * rage;
+    P.puff = 0;
+    P.sig = 0;
+    P.blink = blinkAt(t, NAG_BLINKS);
+    return P;
+  }
+
+  /* ---------------- "happy" mood: signature received ---------------- */
+  const HN = .95;   // double happy nod; the signature only appears once it is over
+  const hDraw = track([[0, 0], [HN, 0], [HN + .9, 1, 'io'], [99, 1]]);
+  const hSettle = track([[0, 0], [1.6, 0], [3.2, 1, 'io'], [99, 1]]);
+  const hRot = track([[0, 0], [HN, 0], [1.15, -7, 'io'], [1.5, 5, 'io'], [1.9, 0, 'io'], [2.3, -4, 'io'], [3.0, 0, 'io'], [99, 0]]);
+  const hTy = track([[0, 0], [.2, 11, 'io'], [.45, -1, 'io'], [.7, 10, 'io'], [HN, 0, 'io'], [2.2, 0], [2.4, -3, 'io'], [2.7, 0, 'io'], [99, 0]]);
+  const hBrow = track([[0, 0], [.15, 1], [1.9, 1], [2.8, .25, 'io'], [99, .25]]);
+  const hMouth = track([[0, 0], [.2, -.45, 'io'], [3.2, -.3, 'io'], [99, -.3]]);
+  const hPupY = track([[0, 4], [.2, 8], [HN, 8], [1.3, -1, 'io'], [99, -1]]);
+  const PUMP = [368, 214];
+  function happyParams(s) {
+    const P = base();
+    const draw = hDraw(s), settle = hSettle(s);
+    P.cx = 232;
+    P.cy = lerp(404, 412, settle) + (s > 3.6 ? Math.sin(s * 1.8) * 1.5 : 0);
+    P.cs = lerp(1.02, .96, settle);
+    P.cr = lerp(-1.5, 0, settle);
+    const w = wp(P);
+    const L = w(-72, 10), H = w(72, 10), W = w(-26 + 66 * draw, 52 - 6 * Math.sin(draw * Math.PI * 5));
+    P.lx = L[0]; P.ly = L[1];
+    let R;
+    if (s < 1.85) R = W;
+    else if (s < 2.25) { const u = ease((s - 1.85) / .4); R = [lerp(W[0], PUMP[0], u), lerp(W[1], PUMP[1], u)]; }
+    else if (s < 3.1) R = [PUMP[0], PUMP[1] + Math.sin((s - 2.25) * 14) * 7];
+    else if (s < 3.6) { const u = ease((s - 3.1) / .5); R = [lerp(PUMP[0], H[0], u), lerp(PUMP[1], H[1], u)]; }
+    else R = H;
+    P.rx = R[0]; P.ry = R[1];
+    P.lHs = .6; P.rHs = s > 2.05 && s < 3.4 ? .5 : .6;
+    P.hRot = hRot(s) + (s > 3.6 ? Math.sin(s * 1.1) * 1.6 * clamp01((s - 3.6)) : 0);
+    P.hTy = hTy(s);
+    const br = hBrow(s);
+    P.bLy = -11 * br; P.bRy = -11 * br;
+    P.pupX = s > 3.6 ? Math.sin(s * .9) * 3 : 0;
+    P.pupY = hPupY(s);
+    P.lid = Math.max(.34 * win(s, 0, HN), .38 * win(s, 2.1, 3.3));   // happy squint while nodding
+    P.mouth = hMouth(s);
+    P.tail = Math.sin(s * 18) * 9 * Math.max(.6 * win(s, 0, HN), win(s, 1.9, 4.2));
+    P.sig = draw;
+    const bp = (((s - 2.5) % 3.4) + 3.4) % 3.4;
+    P.blink = s > 1.2 && bp < .18 ? 1 - Math.abs(bp - .09) / .09 : 0;
+    return P;
+  }
+
+  /* ---------------- "surprise" mood: signature removed ---------------- */
+  const SD = 1.15, NAG_RESUME = .8;   // shake length; the nag loop resumes just before its first tap
+  function surpriseParams(s) {
+    const P = nagParams(.75);          // clipboard held up, paw hovering
+    const env = clamp01(s / .08) * (1 - clamp01((s - .8) / .35));
+    const jolt = Math.max(0, 1 - s / .22);
+    P.sig = 0;
+    P.hRot = Math.sin(s * 26) * 10 * env;
+    P.hTx = Math.sin(s * 26) * 4 * env;
+    P.hTy = -7 * jolt;
+    P.bLy = P.bRy = -14 * clamp01(s / .1) * (1 - clamp01((s - .9) / .25));
+    P.bLa = P.bRa = 0;
+    P.pupX = Math.sin(s * 26) * -2 * env; P.pupY = -2;
+    P.lid = 0; P.blink = 0;
+    P.mouth = .55 * clamp01(s / .1) * (1 - clamp01((s - .9) / .25));
+    P.cy += -4 * jolt;
+    return P;
+  }
+
+  /* ---------------- apply a parameter set to the SVG ---------------- */
+  function apply(P) {
+    const ht = `translate(${P.hTx.toFixed(2)} ${P.hTy.toFixed(2)}) rotate(${P.hRot.toFixed(2)} 232 260)`;
+    el.face.setAttribute('transform', ht);
+    el.ears.setAttribute('transform', ht);
+    el.clip.setAttribute('transform', `translate(${P.cx.toFixed(2)} ${P.cy.toFixed(2)}) rotate(${P.cr.toFixed(2)}) scale(${P.cs.toFixed(3)})`);
+    el.armL.setAttribute('d', armPath(SH_L[0], SH_L[1], P.lx, P.ly, 115, -1, P.lHs));
+    el.armR.setAttribute('d', armPath(SH_R[0], SH_R[1], P.rx, P.ry, 110, 1, P.rHs));
+    el.pawL.setAttribute('transform', `translate(${P.lx.toFixed(2)} ${P.ly.toFixed(2)})`);
+    el.pawR.setAttribute('transform', `translate(${P.rx.toFixed(2)} ${P.ry.toFixed(2)})`);
+    el.browL.setAttribute('transform', `translate(0 ${P.bLy.toFixed(2)}) rotate(${P.bLa.toFixed(2)} 133 78)`);
+    el.browR.setAttribute('transform', `translate(0 ${P.bRy.toFixed(2)}) rotate(${P.bRa.toFixed(2)} 279 77)`);
+    const c = Math.max(P.lid, P.blink);
+    setEye(el.lidR, el.lashR, 268, 126, 27, c);
+    setEye(el.lidL, el.lashL, 146, 126, 36, P.blink);
+    // the big left eye only blinks / squints a touch less than the small one so both read as one expression
+    if (P.lid > 0) setEye(el.lidL, el.lashL, 146, 126, 36, Math.max(P.lid, P.blink));
+    el.pupL.setAttribute('transform', `translate(${P.pupX.toFixed(2)} ${P.pupY.toFixed(2)})`);
+    el.pupR.setAttribute('transform', `translate(${(P.pupX * .7).toFixed(2)} ${(P.pupY * .7).toFixed(2)})`);
+    el.mouth.setAttribute('d', mouthD(P.mouth));
+    el.chin.setAttribute('d', chinD(P.mouth));
+    el.anger.setAttribute('opacity', P.anger.toFixed(3));
+    el.anger.setAttribute('transform', `translate(404 52) scale(${(.9 + .25 * P.anger).toFixed(2)})`);
+    el.tail.setAttribute('transform', `rotate(${P.tail.toFixed(2)} 386 320)`);
+    el.footL.setAttribute('transform', `translate(0 ${P.fL.toFixed(2)})`);
+    el.footR.setAttribute('transform', `translate(0 ${P.fR.toFixed(2)})`);
+    const u = P.puff;
+    el.puffs.forEach((p, i) => {
+      p.setAttribute('cx', (228 + i * 10 - u * (26 + 10 * i)).toFixed(1));
+      p.setAttribute('cy', (314 + u * (18 + 14 * i)).toFixed(1));
+      p.setAttribute('r', (5 + 5 * u + i * 1.5).toFixed(1));
+      p.setAttribute('opacity', (u > 0 ? (1 - u) * .9 : 0).toFixed(3));
+    });
+    el.sigInk.setAttribute('stroke-dashoffset', (1 - P.sig).toFixed(3));
+    el.sigInk.setAttribute('opacity', P.sig > .001 ? 1 : 0);
+  }
+
+  /* ---------------- mood switching + loop ---------------- */
+  let mood = 'nag', nagOff = 0, start = performance.now(), last = null, blend = null, visible = true;
+  function setMood(m) {
+    blend = last ? { from: Object.assign({}, last), t0: performance.now() } : null;
+    mood = m; start = performance.now(); if (m !== 'nag') nagOff = 0;
+  }
+  window.addEventListener('sigstate', e => {
+    const has = !!(e.detail && e.detail.has);
+    if (has) { if (mood !== 'happy') setMood('happy'); }
+    else if (mood === 'happy') setMood('surprise');   // removed: shake the head, then back to nagging
+  });
+  function compute(now) {
+    let el_ = (now - start) / 1000;
+    if (mood === 'surprise' && el_ > SD) { setMood('nag'); nagOff = NAG_RESUME; el_ = 0; }
+    if (mood === 'nag' && last && !blend && nagOff && el_ > 0) { /* keep offset for the whole loop */ }
+    const P = mood === 'nag' ? nagParams((el_ + nagOff) % T) : mood === 'surprise' ? surpriseParams(el_) : happyParams(el_);
+    if (blend) {
+      const e = ease(Math.min(1, (now - blend.t0) / 350));
+      KEYS.forEach(k => { P[k] = lerp(blend.from[k], P[k], e); });
+      if (e >= 1) blend = null;
+    }
+    last = P;
+    return P;
+  }
+
+  const q = new URLSearchParams(location.search);
+  window.__beaver = { nag: t => apply(nagParams(t)), happy: s => apply(happyParams(s)), surprise: s => apply(surpriseParams(s)) };
+  if (q.has('t')) {                                            // freeze a frame (testing): ?t=3.2  or  ?t=h1.5
+    const v = q.get('t');
+    if (v[0] === 'h') apply(happyParams(parseFloat(v.slice(1)))); else if (v[0] === 's') apply(surpriseParams(parseFloat(v.slice(1)))); else apply(nagParams(parseFloat(v)));
+    return;
+  }
+  if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(nagParams(2.0)); return; }
+  if ('IntersectionObserver' in window) new IntersectionObserver(es => { visible = es[0].isIntersecting; }).observe(svg);
+  (function frame(now) {
+    if (visible) apply(compute(now));
+    requestAnimationFrame(frame);
+  })(performance.now());
+})();
+</script>
+</body>
+</html>
