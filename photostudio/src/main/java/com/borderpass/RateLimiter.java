@@ -18,7 +18,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public class RateLimiter {
 
     private static final int DAILY_LIMIT = 4;
-    private static final int IP_DAILY_LIMIT = 10;
+    private static final int IP_DAILY_LIMIT = 4;
 
     public record Result(boolean allowed, int remaining, int limit) {}
 
