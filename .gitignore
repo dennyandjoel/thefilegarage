@@ -1,0 +1,22 @@
+# Maven build output (Render builds inside Docker via mvn clean package)
+target/
+*.jar
+*.war
+*.class
+
+# Environment & secrets (never commit API keys)
+.env
+.env.*
+
+# Logs
+*.log
+
+# IDE & OS files
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
