@@ -17,7 +17,7 @@
  *   onBackgroundCheck({status, label})  status: scanning|awaiting|transparent|mixed|detected|match|mismatch|error
  *   onExportStart() -> token, onExportEncoded({finalKB}), onExportSuccess(info), onExportEnd(token)
  *
- * Engine state below is declared as plain top-level lets so the page layer (app.js,
+ * Engine state below is declared as plain top-level lets so the page layer (photostudio.js,
  * photostudio.js) can keep reading/writing it. Load order: presets.js, api.js, studio-core.js.
  * No Active Portal Requirements (spec panel) logic lives here.
  */
@@ -44,7 +44,6 @@ const StudioCore = {
     setBaseImageSrc(src) { baseImageSrc = src || null; },
     restoreBaseImage(src) {
         baseImageSrc = src || null;
-        hasActualImageModification = false;
     },
     cancelPendingBackdrop() { clipdropRequestSeq++; },
     resetEngineState() {
@@ -54,7 +53,6 @@ const StudioCore = {
         lastFaceLandmarks = null;
         lastHeadPose = null;
         lastFaceBox = null;
-        hasActualImageModification = false;
         isPreflightScanning = false;
     },
     clearPhoto() {
@@ -86,7 +84,6 @@ let clipdropCutoutForSrc = null;
 
 let originalPhotoSrc = null; // Untouched upload data URL, preserved so bg color can be re-applied/changed
 
-let hasActualImageModification = false; // True only after a real pixel change or export operation
 
 let lastHeadTiltDeg = null; // Cache last computed (simulated) head tilt so repeated scans stay consistent per image
 
@@ -791,7 +788,6 @@ async function applyClipdropOrLocalBgRemoval(targetHex, onDone, sourceOverride) 
 
         img.src = canvas.toDataURL("image/png");
         baseImageSrc = img.src;
-        hasActualImageModification = true;
         img.setAttribute("data-bg-replaced", "true");
         if (onDone) onDone(true);
         return;
@@ -1233,7 +1229,6 @@ async function runProcessImage() {
             note: overTarget ? `this size could not be compressed below ${targetKB} KB; the smallest possible version was exported.` : ""
         });
 
-        hasActualImageModification = true;
         if (hooks.onExportSuccess) hooks.onExportSuccess({ filename, finalKB, width: targetW, height: targetH });
     } catch (err) {
         console.warn("Export failed:", err);

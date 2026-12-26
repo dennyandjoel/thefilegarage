@@ -300,8 +300,16 @@
                 <div class="cam-view" id="camView"><video id="camVideo" autoplay playsinline muted></video>
                   <div class="cam-guide" aria-hidden="true"><span class="cam-guide-label">Put the face inside this box</span></div>
                   <div class="cam-controls"><button type="button" id="camCapture">Capture</button><button type="button"
+                      class="cam-switch" id="camSwitch" hidden><svg class="cam-switch-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                        stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M4 8h3l2-3h6l2 3h3a1 1 0 0 1 1 1v10a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V9a1 1 0 0 1 1-1z" />
+                        <path d="M9 13a3 3 0 0 1 5.2-2M15 14a3 3 0 0 1-5.2 2M14.5 9v2h-2M9.5 18v-2h2" />
+                      </svg>Switch Camera</button><button type="button"
                       class="cam-close" id="camClose">Close</button></div>
                 </div>
+              </div>
+              <div class="drop-extras" id="dropExtras">
+                <div class="drop-extras-actions" id="dropExtrasActions"></div>
               </div>
             </div>
             <div class="panel settings-panel portal-locked">

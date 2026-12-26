@@ -5,6 +5,46 @@
       let psResetPresetSelection = null;
       let psApplyEditedPhoto = null;
       let psResetEditState = null;
+      let psUnpinTl = null;
+      let psPopupOpener = null;
+
+      /* one place that closes every dropdown / popover, except the menu being opened */
+      function closeAllMenus(except) {
+        const shut = (menu, trigger) => {
+          if (!menu || menu === except) return;
+          menu.hidden = true;
+          if (trigger) trigger.setAttribute('aria-expanded', 'false');
+        };
+        shut(document.getElementById('countryMenu'), document.getElementById('countryCurrent'));
+        shut(document.getElementById('presetMenu'), document.getElementById('presetCurrent'));
+        document.querySelectorAll('.dd').forEach(dd => shut(dd.querySelector('.dd-menu'), dd.querySelector('.country-current')));
+        const tl = document.querySelector('.tl-menu');
+        if (tl && tl !== except && psUnpinTl) psUnpinTl();
+      }
+      /* Escape: popup first, then open menus. The edit modal has its own handler and wins while open. */
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        const modal = document.getElementById('editModal');
+        if (modal && modal.classList.contains('open')) return;
+        const popup = document.getElementById('camPopup');
+        if (popup && popup.classList.contains('on')) {
+          popup.classList.remove('on');
+          if (psPopupOpener && psPopupOpener.isConnected) psPopupOpener.focus();
+          return;
+        }
+        const tl = document.querySelector('.tl-menu');
+        let trigger = null;
+        if (tl && tl.classList.contains('open')) trigger = tl.querySelector('.tl-more');
+        document.querySelectorAll('#countryMenu, #presetMenu, .dd-menu').forEach(m => {
+          if (m.hidden || m.closest('[aria-hidden="true"]')) return;
+          const host = m.closest('.dd');
+          trigger = host ? host.querySelector('.country-current')
+            : document.getElementById(m.id === 'countryMenu' ? 'countryCurrent' : 'presetCurrent');
+        });
+        if (!trigger) return;
+        closeAllMenus();
+        trigger.focus();
+      });
 
 /* ---- script 1 ---- */
       const app = document.getElementById('app');
@@ -13,6 +53,7 @@
       const countryNative = document.getElementById('country');
       countryCurrent.addEventListener('click', () => {
         const opening = countryMenu.hidden;
+        if (opening) closeAllMenus(countryMenu);
         countryMenu.hidden = !opening;
         countryCurrent.setAttribute('aria-expanded', String(opening));
         if (opening && psCountrySearchReset) psCountrySearchReset();
@@ -33,20 +74,27 @@
         try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (_) { /* storage unavailable */ }
       });
       const nbSwitch = document.getElementById('nameBarSwitch'), nbPanel = document.getElementById('nameBar');
-      nbSwitch.addEventListener('click', () => {
-        const on = nbSwitch.classList.toggle('on');
-        nbSwitch.setAttribute('aria-pressed', String(on));
-        nbPanel.classList.toggle('nb-on', on);
-      });
       const nbDate = document.getElementById('nbDate'), nbPick = document.getElementById('nbDatePick');
-      nbDate.addEventListener('input', () => {
+      nbDate.addEventListener('input', e => {
         /* pasted dates: yyyy-mm-dd, yyyy/mm/dd, d.m.yyyy ... -> dd-mm-yyyy */
-        const raw = nbDate.value.trim(), pa = raw.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/), pb = raw.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
+        const focused = document.activeElement === nbDate, sel = nbDate.selectionStart;
+        const atEnd = sel === null || sel >= nbDate.value.length;
+        const digitsBefore = atEnd ? 0 : nbDate.value.slice(0, sel).replace(/\D/g, '').length;
+        const editing = !atEnd || /^delete/.test(e.inputType || '');   /* editing digits, not pasting */
+        const raw = editing ? '' : nbDate.value.trim(), pa = raw.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})$/), pb = raw.match(/^(\d{1,2})[-\/.](\d{1,2})[-\/.](\d{4})$/);
         if (pa) nbDate.value = pa[3].padStart(2, '0') + '-' + pa[2].padStart(2, '0') + '-' + pa[1];
         else if (pb) nbDate.value = pb[1].padStart(2, '0') + '-' + pb[2].padStart(2, '0') + '-' + pb[3];
         const d = nbDate.value.replace(/\D/g, '').slice(0, 8);
         nbDate.value = d.length > 4 ? d.slice(0, 2) + '-' + d.slice(2, 4) + '-' + d.slice(4) : d.length > 2 ? d.slice(0, 2) + '-' + d.slice(2) : d;
         if (d.length === 8) psClampNbDate();
+        if (focused) {
+          let pos = nbDate.value.length;
+          if (!atEnd && !pa && !pb) {
+            pos = 0;
+            for (let n = 0; pos < nbDate.value.length && n < digitsBefore; pos++) if (/\d/.test(nbDate.value[pos])) n++;
+          }
+          nbDate.setSelectionRange(pos, pos);
+        }
       });
       nbDate.addEventListener('blur', () => { psClampNbDate(); psSyncStamp(); });
       /* complete dd-mm-yyyy -> yyyy in [1900, this year], mm in [1, 12], dd in [1, days of that month] */
@@ -57,9 +105,16 @@
         const dd = Math.min(new Date(yyyy, mm, 0).getDate(), Math.max(1, +m[1]));
         nbDate.value = String(dd).padStart(2, '0') + '-' + String(mm).padStart(2, '0') + '-' + String(yyyy).padStart(4, '0');
       }
-      document.getElementById('nbCal').addEventListener('click', () => {
+      const nbSeedPick = () => {
         const m = nbDate.value.match(/^(\d{2})-(\d{2})-(\d{4})$/);
         nbPick.value = m ? m[3] + '-' + m[2] + '-' + m[1] : '';
+      };
+      if (typeof nbPick.showPicker !== 'function') {   /* e.g. iOS Safari: the native input sits over the button */
+        nbDate.closest('.nb-date').classList.add('no-show-picker');
+        nbPick.addEventListener('pointerdown', nbSeedPick);
+      }
+      document.getElementById('nbCal').addEventListener('click', () => {
+        nbSeedPick();
         try { nbPick.showPicker(); } catch (e) { try { nbPick.click(); } catch (e2) { nbPick.focus(); } }
       });
       const nbTakePick = () => { const [y, m, d] = nbPick.value.split('-'); if (y) { nbDate.value = d + '-' + m + '-' + y; psSyncStamp(); } };
@@ -70,9 +125,11 @@
       const tlMenu = document.querySelector('.tl-menu'), tlMore = tlMenu.querySelector('.tl-more');
       let tlPinned = false;
       const setTlOpen = open => {
+        if (open) closeAllMenus(tlMenu);
         tlMenu.classList.toggle('open', open);
         tlMore.setAttribute('aria-expanded', String(open));
       };
+      psUnpinTl = () => { tlPinned = false; setTlOpen(false); };
       tlMenu.addEventListener('pointerenter', e => {
         if (e.pointerType === 'mouse') setTlOpen(true);
       });
@@ -112,7 +169,6 @@
         if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) { apply(); return; }
         const sp = nbHome, top = () => sp.getBoundingClientRect().top;
         const h0 = sp.getBoundingClientRect().height, headY0 = nbManual.querySelector('.manual-head').getBoundingClientRect().top - top();
-        const pageY0 = mpage.getBoundingClientRect().top - top();
         const cs = getComputedStyle(sp), ghost = document.createElement('div');
         const copyVals = (from, to) => { const a = from.querySelectorAll('input,select'), b = to.querySelectorAll('input,select'); a.forEach((el, i) => { if (b[i]) b[i].value = el.value; }); };
         const tidy = g => { g.setAttribute('aria-hidden', 'true'); g.inert = true; g.querySelectorAll('[id]').forEach(e => e.removeAttribute('id')); g.querySelectorAll('[for]').forEach(e => e.removeAttribute('for')); g.querySelectorAll('.country-menu,.dd-menu').forEach(m => { m.hidden = true; }); };
@@ -155,7 +211,7 @@
         slideDone = () => { if (finished) return; finished = true; anims.forEach(a => a.cancel()); ghost.remove(); nbManual.style.visibility = ''; sp.style.height = ''; sp.classList.remove('sliding'); slideDone = null; psUpdateCropGuide(); };
         anims[0].onfinish = slideDone;
       }
-      manualSwitch.addEventListener('click', () => {
+      function psToggleManual() {
         const enabled = !manualSwitch.classList.contains('on'), sp = nbHome;
         slideManual(enabled, () => {
           manualSwitch.classList.toggle('on', enabled);
@@ -165,32 +221,34 @@
           nbSwitch.classList.remove('on'); nbSwitch.setAttribute('aria-pressed', 'false'); nbPanel.classList.remove('nb-on');
           sp.querySelectorAll(':scope > .field').forEach(f => { f.inert = enabled; });
         });
-      });
+      }
       document.querySelectorAll('.dd').forEach(dd => {
         const cur = dd.querySelector('.country-current'), menu = dd.querySelector('.dd-menu'), color = dd.querySelector('.dd-color');
         const close = () => { menu.hidden = true; cur.setAttribute('aria-expanded', 'false'); };
         cur.addEventListener('click', () => {
           const opening = menu.hidden;
-          document.querySelectorAll('.dd-menu').forEach(m => { m.hidden = true; });
-          document.querySelectorAll('.dd .country-current').forEach(c => c.setAttribute('aria-expanded', 'false'));
+          if (opening) closeAllMenus(menu);
           menu.hidden = !opening; cur.setAttribute('aria-expanded', String(opening));
         });
         dd.querySelectorAll('.country-option').forEach(opt => opt.addEventListener('click', () => {
+          close();
+          /* Custom is committed only once the picker reports a colour, so cancel keeps the old choice */
+          if (color && opt.dataset.value.startsWith('Custom')) { color.click(); return; }
+          commit(opt);
+        }));
+        const commit = opt => {
           dd.querySelectorAll('.country-option').forEach(o => o.classList.toggle('selected', o === opt));
           cur.firstElementChild.outerHTML = opt.firstElementChild.outerHTML;
           cur.querySelector('.dd-label').textContent = opt.lastElementChild.textContent;
-          dd.dataset.value = opt.dataset.value; close();
-          if (color && opt.dataset.value.startsWith('Custom')) color.click();
-        }));
-        if (color) color.addEventListener('input', () => {
+          dd.dataset.value = opt.dataset.value;
+        };
+        if (color) ['input', 'change'].forEach(type => color.addEventListener(type, () => {
           dd.querySelectorAll('.sw-custom').forEach(sw => { sw.style.background = color.value; });
-        });
+          const custom = Array.from(dd.querySelectorAll('.country-option')).find(o => o.dataset.value.startsWith('Custom'));
+          if (custom && dd.dataset.value !== custom.dataset.value) commit(custom);
+        }));
         document.addEventListener('click', e => { if (!dd.contains(e.target)) close(); });
       });
-      document.querySelectorAll('.unit-btn').forEach(btn => btn.addEventListener('click', () => {
-        document.querySelectorAll('.unit-btn').forEach(b => { const on = b === btn; b.classList.toggle('selected', on); b.setAttribute('aria-checked', String(on)); });
-        document.querySelectorAll('.unit-lbl').forEach(l => l.textContent = btn.dataset.unit);
-      }));
       const fileInput = document.getElementById('fileInput');
       const dropzone = document.getElementById('dropzone');
       const uploadButton = document.getElementById('uploadButton');
@@ -268,7 +326,10 @@
         ['position', 'left', 'top', 'right', 'bottom', 'width', 'height', 'transform', 'objectFit'].forEach(p => { filePreview.style[p] = ''; });
       }
       function psUpdateCropGuide() {
-        if (!StudioCore.hasPhoto() || !filePreview.naturalWidth) { cropGuide.classList.add('hidden'); cropGuideLabel.classList.add('hidden'); psResetPreviewFit(); return; }
+        if (!StudioCore.hasPhoto() || !filePreview.naturalWidth) {
+          if (cropGuide.classList.contains('hidden') && cropGuideLabel.classList.contains('hidden')) return;   /* idle: nothing to reset */
+          cropGuide.classList.add('hidden'); cropGuideLabel.classList.add('hidden'); psResetPreviewFit(); return;
+        }
         const preset = psActivePreset();
         let ratio, label;
         if (preset) { const a = StudioCore.parseAspectFromPreset(preset); ratio = a.ratio; label = psManualOn() ? psManualDimLabel() : a.label; }
@@ -288,11 +349,14 @@
         st.width = w + 'px'; st.height = h + 'px'; st.transform = 'translateX(-50%)'; st.objectFit = 'fill';
       }
       let psGuideFrame = 0;
+      const psGuideActive = () => StudioCore.hasPhoto() || !cropGuide.classList.contains('hidden');
       window.addEventListener('resize', () => {
+        if (!psGuideActive()) return;
         cancelAnimationFrame(psGuideFrame);
         psGuideFrame = requestAnimationFrame(psUpdateCropGuide);
       });
       if (window.ResizeObserver) new ResizeObserver(() => {
+        if (!psGuideActive()) return;
         cancelAnimationFrame(psGuideFrame);
         psGuideFrame = requestAnimationFrame(psUpdateCropGuide);
       }).observe(dropzone);
@@ -443,6 +507,8 @@
       mHeight.addEventListener('input', () => { psCanon.h = psToPx(mHeight.value, psUnit); psRefreshChecks(); psScheduleExportBounds(); });
       document.querySelectorAll('.unit-btn').forEach(btn => btn.addEventListener('click', () => {
         const nu = btn.dataset.unit;
+        document.querySelectorAll('.unit-btn').forEach(b => { const on = b === btn; b.classList.toggle('selected', on); b.setAttribute('aria-checked', String(on)); });
+        document.querySelectorAll('.unit-lbl').forEach(l => l.textContent = nu);
         if (nu === psUnit) return;
         psUnit = nu;
         mWidth.value = psFromPx(psCanon.w, nu); mHeight.value = psFromPx(psCanon.h, nu);
@@ -567,6 +633,7 @@
       function psApplyBackdrop(hex) {
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true) return;
         const seq = ++psBgSeq;
+        psSentHex = hex;
         psBusy = true;
         syncActionButtons();
         psShowWait();
@@ -585,16 +652,26 @@
         }, psEditedSrc || undefined);   /* third argument: cut out / re-colour the edited photo, not the untouched original */
       }
       psFormatDd.addEventListener('click', e => { if (e.target.closest('.country-option')) psScheduleExportBounds(); });
+      let psColorTimer = 0, psSentHex = '';     /* psSentHex: last backdrop requested, to avoid input + change double-firing */
       psBackdropDd.addEventListener('click', e => {
-        if (!e.target.closest('.country-option') || !psManualOn()) return;
-        if ((psBackdropDd.dataset.value || '').startsWith('Custom')) return; /* wait for the colour picker */
+        const opt = e.target.closest('.country-option');
+        if (!opt || !psManualOn()) return;
+        if (opt.dataset.value.startsWith('Custom')) {
+          /* already Custom: re-apply the current colour (an unchanged pick fires no event) */
+          if ((psBackdropDd.dataset.value || '').startsWith('Custom')) psApplyBackdrop(psBackdropColor.value);
+          return;
+        }
         psApplyBackdrop(psManualTarget().hex);
       });
-      let psColorTimer = 0;
+      const psSendColor = () => {
+        clearTimeout(psColorTimer);
+        if (psManualOn() && psBackdropColor.value !== psSentHex) psApplyBackdrop(psBackdropColor.value);
+      };
       psBackdropColor.addEventListener('input', () => {
         clearTimeout(psColorTimer);
-        psColorTimer = setTimeout(() => { if (psManualOn()) psApplyBackdrop(psManualTarget().hex); }, 300);
+        psColorTimer = setTimeout(psSendColor, 300);
       });
+      psBackdropColor.addEventListener('change', psSendColor);
 
       /* Name & date bar <-> #passportStampBar */
       function psStampText() {
@@ -629,15 +706,21 @@
         }
         psSyncStamp();
       }
-      nbSwitch.addEventListener('click', () => { psSyncStamp(); psScheduleExportBounds(); });
+      nbSwitch.addEventListener('click', () => {
+        psSetNameBar(!nbSwitch.classList.contains('on'));
+        psSyncStamp();
+        psScheduleExportBounds();
+      });
       nbName.addEventListener('input', psSyncStamp);
       nbDate.addEventListener('input', psSyncStamp); nbDate.addEventListener('change', psSyncStamp);
       nbPick.addEventListener('change', psSyncStamp);
-      manualSwitch.addEventListener('click', () => { psSyncStampLock(); psRefreshChecks(); });
       /* Manual ON: backdrop -> Transparent (cached cutout, one Clipdrop request at most).
          Manual OFF: cache stays; preset -> its backdrop from cache, no preset -> original photo back. */
       manualSwitch.addEventListener('click', async () => {
+        psToggleManual();
         if (psManualOn()) { psInitManualDims(); psUpdateExportBounds(); } else psRestoreExportDefaults();
+        psSyncStampLock();
+        psRefreshChecks();
         if (psManualOn()) {
           psSetBackdropTransparent();
           psApplyBackdrop('transparent');
@@ -815,19 +898,103 @@
         StudioCore.triggerBiometricScan();      /* studio-core.js: laser -> detection -> glare/blockage/bg -> hooks above */
       }
       uploadButton.addEventListener('click', () => fileInput.click());
-      psEditPhotoBtn.addEventListener('click', e => { e.stopPropagation(); });
+      psEditPhotoBtn.addEventListener('click', e => { e.stopPropagation(); dropzone.classList.remove('show-actions'); });
+      /* touch layout: narrow viewport AND touch / no hover. The same test drives .touch-compact on .drop-panel. */
+      const psDropPanel = dropzone.closest('.drop-panel');
+      const psNarrowMQ = window.matchMedia('(max-width: 1024px)'), psTouchMQ = window.matchMedia('(hover: none), (pointer: coarse)');
+      const psTouchCompact = () => psNarrowMQ.matches && psTouchMQ.matches;
       dropzone.addEventListener('click', e => {
-        if (e.target.closest('#uploadButton, #cameraButton, #editPhotoBtn, #camView')) return;
-        if (dropzone.classList.contains('has-photo') && window.matchMedia('(hover: none)').matches) { dropzone.classList.toggle('show-actions'); return; }
+        if (e.target.closest('#uploadButton, #cameraButton, #editPhotoBtn, #camView, #scanningOverlay')) return;
+        if (psBusy || StudioCore.isScanning()) return;
+        if (dropzone.classList.contains('has-photo')) {
+          if (psTouchCompact()) return;   /* touch layout: buttons sit under the box, tapping the photo does nothing */
+          if (psTouchMQ.matches) { dropzone.classList.toggle('show-actions'); return; }
+        }
         fileInput.click();
       });
+      const psDropExtras = document.getElementById('dropExtras'), psDropExtrasActions = document.getElementById('dropExtrasActions');
+      const psDropActions = dropzone.querySelector('.drop-actions');
+      let psLastCompact = null, psLastHas = null, psLayoutRunning = false, psLayoutFrame = 0;
+      function psLayoutDropExtras() {
+        if (psLayoutRunning) return;
+        const compact = psTouchCompact(), has = dropzone.classList.contains('has-photo');
+        if (compact === psLastCompact && has === psLastHas) return;   /* nothing changed: leave the DOM alone */
+        psLayoutRunning = true; psLastCompact = compact; psLastHas = has;
+        try {
+        if (psDropPanel.classList.contains('touch-compact') !== compact) psDropPanel.classList.toggle('touch-compact', compact);   /* only on change: no observer loop */
+        if (compact) {
+          dropzone.classList.remove('show-actions');
+          if (bgLimitNote.parentElement !== psDropExtras) psDropExtras.insertBefore(bgLimitNote, psDropExtrasActions);
+        } else if (bgLimitNote.parentElement !== dropzone) dropzone.insertBefore(bgLimitNote, psDropActions);
+        const host = compact && has ? psDropExtrasActions : psDropActions;
+        [uploadButton, document.getElementById('cameraButton'), psEditPhotoBtn].forEach(b => { if (b.parentElement !== host) host.appendChild(b); });
+        } finally { psLayoutRunning = false; }
+      }
+      /* only the dropzone's has-photo class matters; .touch-compact is set by the function itself */
+      new MutationObserver(psLayoutDropExtras).observe(dropzone, { attributes: true, attributeFilter: ['class'] });
+      const psScheduleLayout = () => { cancelAnimationFrame(psLayoutFrame); psLayoutFrame = requestAnimationFrame(psLayoutDropExtras); };
+      window.addEventListener('resize', psScheduleLayout); window.addEventListener('orientationchange', psScheduleLayout);
+      [psNarrowMQ, psTouchMQ].forEach(mq => (mq.addEventListener ? mq.addEventListener('change', psLayoutDropExtras) : mq.addListener(psLayoutDropExtras)));
+      psLayoutDropExtras();
       const camView = document.getElementById('camView'), camVideo = document.getElementById('camVideo'), camPopup = document.getElementById('camPopup');
-      let camStream = null;
-      function closeCamera() {
+      const camSwitch = document.getElementById('camSwitch');
+      let camStream = null, camSeq = 0, camSwitching = false, camMirror = true, camDevices = [], camIndex = 0;
+      /* every track off before another camera is requested: only one stream is ever live */
+      function stopCamStream() {
         if (camStream) camStream.getTracks().forEach(t => t.stop());
-        camStream = null; camVideo.srcObject = null; camView.classList.remove('on');
+        camStream = null; camVideo.srcObject = null;
+      }
+      function closeCamera() {
+        camSeq++;                                   /* a getUserMedia still pending is dropped when it resolves */
+        stopCamStream();
+        psDropPanel.classList.remove('cam-open');
+        camView.classList.remove('on', 'no-mirror'); camSwitch.hidden = true; camSwitch.disabled = false;
+        camSwitching = false; camMirror = true; camDevices = []; camIndex = 0;
         psClearDropActions();
       }
+      /* stop the old stream, request the new one, wire preview + mirroring; false if closeCamera() ran meanwhile */
+      async function openCamStream(videoConstraints) {
+        const seq = ++camSeq;
+        stopCamStream();
+        const stream = await navigator.mediaDevices.getUserMedia({ video: videoConstraints, audio: false });
+        if (seq !== camSeq) { stream.getTracks().forEach(t => t.stop()); return false; }
+        camStream = stream; camVideo.srcObject = stream; camView.classList.add('on'); psDropPanel.classList.add('cam-open');
+        const track = stream.getVideoTracks()[0], st = (track && track.getSettings && track.getSettings()) || {};
+        const label = (track && track.label) || '';
+        const front = st.facingMode === 'user' || /front/i.test(label);
+        const rear = st.facingMode === 'environment' || (!front && /back|rear|environment|ultra/i.test(label));
+        camMirror = !rear; camView.classList.toggle('no-mirror', rear);
+        return true;
+      }
+      async function psRefreshCamDevices() {
+        try {
+          camDevices = (await navigator.mediaDevices.enumerateDevices()).filter(d => d.kind === 'videoinput');
+          const cur = camStream && camStream.getVideoTracks()[0] && camStream.getVideoTracks()[0].getSettings().deviceId;
+          const at = camDevices.findIndex(d => d.deviceId === cur); if (at >= 0) camIndex = at;
+        } catch (_) { camDevices = []; }
+        camSwitch.hidden = camDevices.length <= 1;
+      }
+      camSwitch.addEventListener('click', async e => {
+        e.stopPropagation();
+        if (camSwitching || !camStream) return;
+        camSwitching = true; camSwitch.disabled = true;
+        try {
+          await psRefreshCamDevices();
+          if (camDevices.length < 2) return;
+          const next = (camIndex + 1) % camDevices.length;
+          try {
+            if (await openCamStream({ deviceId: { exact: camDevices[next].deviceId } })) camIndex = next;
+          } catch (_) {   /* browser refused deviceId switching: toggle facing mode instead */
+            await openCamStream({ facingMode: camMirror ? 'environment' : 'user' });
+            await psRefreshCamDevices();
+          }
+        } catch (err) {
+          try { await openCamStream(true); await psRefreshCamDevices(); }
+          catch (_) { closeCamera(); showPopup('Could not switch camera. Try again.'); }
+        } finally {
+          camSwitching = false; camSwitch.disabled = false;
+        }
+      });
       function showPopup(msg) {
         let t = document.getElementById('camPopupText');
         if (!t && camPopup.firstElementChild) {   /* markup without the span: create it once */
@@ -835,13 +1002,17 @@
           camPopup.firstElementChild.insertBefore(t, camPopup.firstElementChild.firstChild);
         }
         if (t) t.textContent = msg;
+        if (!camPopup.classList.contains('on')) psPopupOpener = document.activeElement;
         camPopup.classList.add('on');
       }
       document.getElementById('cameraButton').addEventListener('click', async e => {
         e.stopPropagation();
         try {
-          camStream = await navigator.mediaDevices.getUserMedia({ video: true });
-          camVideo.srcObject = camStream; camView.classList.add('on');
+          let opened;
+          try { opened = await openCamStream({ facingMode: { ideal: 'user' } }); }
+          catch (firstErr) { if (firstErr && /NotAllowed|PermissionDenied|Security/.test(firstErr.name)) throw firstErr; opened = await openCamStream(true); }
+          if (!opened) return;
+          await psRefreshCamDevices();   /* the device list is only complete once permission is granted */
         } catch (err) {
           const n = err && err.name;
           if (n === 'NotFoundError' || n === 'DevicesNotFoundError') showPopup('Camera not found. Connect a camera and try again.');
@@ -855,7 +1026,7 @@
         const canvas = document.createElement('canvas');
         canvas.width = camVideo.videoWidth; canvas.height = camVideo.videoHeight;
         const ctx = canvas.getContext('2d');
-        ctx.translate(canvas.width, 0); ctx.scale(-1, 1);   /* match the mirrored live preview */
+        if (camMirror) { ctx.translate(canvas.width, 0); ctx.scale(-1, 1); }   /* match the mirrored live preview (front cameras only) */
         ctx.drawImage(camVideo, 0, 0, canvas.width, canvas.height);
         canvas.toBlob(blob => {
           if (!blob) { showPopup('Could not capture the photo. Please try again.'); return; }
@@ -932,9 +1103,22 @@
       document.getElementById('camPopupOk').addEventListener('click', () => camPopup.classList.remove('on'));
       camPopup.addEventListener('click', e => { if (e.target === camPopup) camPopup.classList.remove('on'); });
       fileInput.addEventListener('change', () => { const f = fileInput.files[0]; fileInput.value = ''; showFile(f); });
-      ['dragenter', 'dragover'].forEach(event => dropzone.addEventListener(event, e => { e.preventDefault(); dropzone.classList.add('dragover'); }));
-      ['dragleave', 'drop'].forEach(event => dropzone.addEventListener(event, e => { e.preventDefault(); dropzone.classList.remove('dragover'); }));
-      dropzone.addEventListener('drop', e => showFile(e.dataTransfer.files[0]));
+      let dragDepth = 0;                        /* dragenter / dragleave also fire for child elements */
+      dropzone.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      dropzone.addEventListener('dragleave', e => {
+        e.preventDefault();
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (!dragDepth) dropzone.classList.remove('dragover');
+      });
+      dropzone.addEventListener('drop', e => {
+        e.preventDefault();
+        dragDepth = 0; dropzone.classList.remove('dragover');
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (!file) return;
+        if (camView.classList.contains('on')) closeCamera();
+        showFile(file);
+      });
     
 
 /* ---- script 2 ---- */
@@ -1042,6 +1226,9 @@
           lash.setAttribute('opacity', clamp01((c - .55) / .35));
         }
 
+        /* write a transform only when its rounded string actually changed */
+        function setT(node, v) { if (node.__t !== v) { node.__t = v; node.setAttribute('transform', v); } }
+
         /* ---------- one frame ---------- */
         function render(t) {
           const a = aim(t);
@@ -1052,8 +1239,8 @@
           rot += inspect * Math.sin((t - 4.7) * 3.2) * 1.2;
 
           const ht = `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) rotate(${rot.toFixed(2)} ${HP[0]} ${HP[1]})`;
-          el.face.setAttribute('transform', ht);
-          el.ears.setAttribute('transform', ht);
+          setT(el.face, ht);
+          setT(el.ears, ht);
 
           // camera follows the (moving) left eye
           const eye = headPt(EYE_LOCAL[0], EYE_LOCAL[1], rot, tx, ty);
@@ -1070,7 +1257,7 @@
           const sy = lerp(1 - (1 - INSPECT.sy) * ip, 1, a);
           let cs = lerp(BELLY.s, 1.12, a) * (1 - .045 * pr);
           cy += 2 * pr;
-          el.cam.setAttribute('transform', `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${cr.toFixed(2)}) scale(${cs.toFixed(3)} ${(cs * sy).toFixed(3)})`);
+          setT(el.cam, `translate(${cx.toFixed(2)} ${cy.toFixed(2)}) rotate(${cr.toFixed(2)}) scale(${cs.toFixed(3)} ${(cs * sy).toFixed(3)})`);
 
           // paws are attached to the camera; arms reach from the shoulders to the paws
           const nudge = inspect * Math.pow(Math.max(0, Math.sin((t - 4.8) * 9)), 2) * 4;
@@ -1088,15 +1275,15 @@
           el.armLs.setAttribute('d', dL); el.armRs.setAttribute('d', dR);
           // inside the body the raised arms fade out so they don't cut across the face
           el.armsIn.setAttribute('opacity', Math.max(.18, 1 - .78 * k - .5 * ip).toFixed(3));
-          el.pawR.setAttribute('transform', `translate(${pdx.toFixed(2)} ${(pdy + nudge).toFixed(2)})`);
+          setT(el.pawR, `translate(${pdx.toFixed(2)} ${(pdy + nudge).toFixed(2)})`);
           el.armRiT.setAttribute('d', dR); el.armRiTop.setAttribute('opacity', k.toFixed(3));
           el.armRiG.setAttribute('opacity', Math.max(Math.max(.18, 1 - .78 * k - .5 * ip), k).toFixed(3));
-          el.shutter.setAttribute('transform', `translate(0 ${(5.2 * dp).toFixed(2)})`);
+          setT(el.shutter, `translate(0 ${(5.2 * dp).toFixed(2)})`);
 
           // flash from the camera's flash window
           const f = flashAmt(t);
           el.flash.setAttribute('opacity', f.toFixed(3));
-          el.flash.setAttribute('transform', `translate(-34 -25) scale(${(.55 + .65 * f).toFixed(3)})`);
+          setT(el.flash, `translate(-34 -25) scale(${(.55 + .65 * f).toFixed(3)})`);
 
           // eyes
           const b = blink(t);
@@ -1104,14 +1291,14 @@
           setEye(el.lidL, el.lashL, 146, 126, 36, b);
           const scan = Math.sin((t - 4.8) * 7) * 3.4 * win(t, 4.8, 6.3);
           const px = pupX(t) + scan, py = pupY(t);
-          el.pupL.setAttribute('transform', `translate(${px.toFixed(2)} ${py.toFixed(2)})`);
-          el.pupR.setAttribute('transform', `translate(${(px * .7).toFixed(2)} ${(py * .7).toFixed(2)})`);
-          el.browL.setAttribute('transform', `translate(0 ${browL(t).toFixed(2)}) rotate(${browLa(t).toFixed(2)} 133 78)`);
-          el.browR.setAttribute('transform', `translate(0 ${browR(t).toFixed(2)}) rotate(${browRa(t).toFixed(2)} 279 77)`);
+          setT(el.pupL, `translate(${px.toFixed(2)} ${py.toFixed(2)})`);
+          setT(el.pupR, `translate(${(px * .7).toFixed(2)} ${(py * .7).toFixed(2)})`);
+          setT(el.browL, `translate(0 ${browL(t).toFixed(2)}) rotate(${browLa(t).toFixed(2)} 133 78)`);
+          setT(el.browR, `translate(0 ${browR(t).toFixed(2)}) rotate(${browRa(t).toFixed(2)} 279 77)`);
 
           // happy little tail wag while inspecting the shots
           const wag = win(t, 4.3, 6.6) * Math.sin((t - 4.3) * 7) * 6;
-          el.tail.setAttribute('transform', `rotate(${wag.toFixed(2)} 386 320)`);
+          setT(el.tail, `rotate(${wag.toFixed(2)} 386 320)`);
         }
 
         /* ---------- loop ---------- */
@@ -1119,11 +1306,21 @@
         window.__beaverRender = render;
         if (q.has('t')) { render(parseFloat(q.get('t'))); return; }        // freeze (testing)
         if (window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches) { render(0); return; }
-        const t0 = performance.now();
+        let t0 = performance.now(), pausedAt = 0, looping = true;
         (function frame(now) {
+          if (document.hidden) { looping = false; pausedAt = now; return; }   /* no SVG writes while the tab is hidden */
           render(((now - t0) / 1000) % T);
           requestAnimationFrame(frame);
         })(t0);
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden || looping) return;
+          looping = true; t0 += performance.now() - pausedAt;   /* resume where it stopped, no jump */
+          requestAnimationFrame(function frame(now) {
+            if (document.hidden) { looping = false; pausedAt = now; return; }
+            render(((now - t0) / 1000) % T);
+            requestAnimationFrame(frame);
+          });
+        });
       })();
     
 
@@ -1144,7 +1341,7 @@
         const reduce = false;   // always play the roll
         const easeOut = u => 1 - Math.pow(1 - u, 3);
         const easeIn = u => u * u * u;
-        let startX = -SIZE - 24, endX = 0, bLeft = 0, bW = 0, lead = 0, state = 'idle', raf = 0;
+        let startX = -SIZE - 24, endX = 0, bLeft = 0, bW = 0, lead = 0, state = 'idle', raf = 0, roll = null;
 
         function measure() {
           const b = banner.getBoundingClientRect();
@@ -1161,11 +1358,12 @@
         function run(from, to, ms, ease, done) {
           cancelAnimationFrame(raf);
           const dur = reduce ? 1 : ms;
+          const ends = roll = { from, to };   /* mutable: resize re-aims a roll in progress */
           let t0 = null;
           function frame(now) {
             if (t0 === null) t0 = now;
             const u = Math.min(1, (now - t0) / dur);
-            place(from + (to - from) * ease(u));
+            place(ends.from + (ends.to - ends.from) * ease(u));
             if (u < 1) raf = requestAnimationFrame(frame); else if (done) done();
           }
           raf = requestAnimationFrame(frame);
@@ -1209,8 +1407,13 @@
 
         yes.addEventListener('click', () => answer(true));
         no.addEventListener('click', () => answer(false));
+        let resizeFrame = 0;
         window.addEventListener('resize', () => {
-          if (state === 'shown' || state === 'replying') { measure(); place(endX); }
+          if (state === 'rolling-in') { measure(); roll.to = endX; return; }
+          if (state === 'rolling-out') { measure(); roll.from = endX; return; }
+          if (state !== 'shown' && state !== 'replying') return;
+          cancelAnimationFrame(resizeFrame);
+          resizeFrame = requestAnimationFrame(() => { if (state === 'shown' || state === 'replying') { measure(); place(endX); } });
         });
         // Start reliably on every load/reload: works even if the load event already fired,
         // and waits for the tab to be visible so the roll-in is actually seen.
@@ -1390,9 +1593,7 @@
   presetCurrent.addEventListener('click', () => {
     if (presetCurrent.disabled) return;
     const opening = presetMenu.hidden;
-    countryMenu.hidden = true; countryCurrent.setAttribute('aria-expanded', 'false');
-    document.querySelectorAll('.dd .dd-menu').forEach(m => { m.hidden = true; });
-    document.querySelectorAll('.dd .country-current').forEach(c => c.setAttribute('aria-expanded', 'false'));
+    if (opening) closeAllMenus(presetMenu);
     presetMenu.hidden = !opening; presetCurrent.setAttribute('aria-expanded', String(opening));
     if (opening) { const sel = presetMenu.querySelector('.selected'); if (sel) sel.scrollIntoView({ block: 'nearest' }); }
   });
@@ -1402,7 +1603,6 @@
     closePresetMenu(); syncPresetUI(p); applyPreset(p);
   });
   document.addEventListener('click', e => { if (!presetPicker.contains(e.target)) closePresetMenu(); });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && !presetMenu.hidden) { closePresetMenu(); presetCurrent.focus(); } });
   presetSelect.addEventListener('change', () => {
     const p = presets.find(x => x.value === presetSelect.value);
     if (p) { syncPresetUI(p); applyPreset(p); }
@@ -1534,6 +1734,7 @@
   /* crop box: 8 handles resize, the body drags (pointer events cover mouse, touch and pen) */
   let drag = null;
   box.addEventListener('pointerdown', e => {
+    if (drag) return;   /* a second finger must not hijack the active drag */
     if (!psEditDraft || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const W = img.clientWidth, H = img.clientHeight; if (!W || !H) return;
     const c = psEditDraft.crop, h = e.target.closest('.edit-handle');
@@ -1542,7 +1743,7 @@
     try { box.setPointerCapture(e.pointerId); } catch (_) { /* no capture: window-level moves still arrive */ }
     e.preventDefault();
   });
-  box.addEventListener('pointermove', e => {
+  window.addEventListener('pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return;
     const d = drag, dx = e.clientX - d.x0, dy = e.clientY - d.y0, mode = d.mode;
     const minW = Math.min(MIN_CROP, d.W), minH = Math.min(MIN_CROP, d.H);
@@ -1564,8 +1765,8 @@
     try { box.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ }
     drag = null;
   };
-  box.addEventListener('pointerup', endDrag);
-  box.addEventListener('pointercancel', endDrag);
+  window.addEventListener('pointerup', endDrag);
+  window.addEventListener('pointercancel', endDrag);
   window.addEventListener('resize', () => { if (isOpen()) layoutCrop(); });
 
   /* open / close / use */
@@ -1625,7 +1826,7 @@
   let pressedBackdrop = false;
   modal.addEventListener('pointerdown', e => { pressedBackdrop = e.target === modal; });
   modal.addEventListener('click', e => { if (e.target === modal && pressedBackdrop) close(); pressedBackdrop = false; });
-  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) close(); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape' && isOpen()) { close(); const b = document.getElementById('editPhotoBtn'); if (b) b.focus(); } });
 
   const editPhotoBtn = document.getElementById('editPhotoBtn');
   if (editPhotoBtn) editPhotoBtn.addEventListener('click', open);

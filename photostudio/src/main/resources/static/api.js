@@ -1,12 +1,13 @@
-// js/api.js
+// api.js
 // All calls to the Spring Boot backend live here. The frontend never talks to Clipdrop directly.
 
-const API_BASE = location.hostname === "localhost" || location.hostname === "127.0.0.1"
+//const API_BASE = ""; 
+ const API_BASE = location.hostname === "localhost" || location.hostname === "127.0.0.1"
   ? ""
-  : "https://thefilegarage.onrender.com"; // same-origin: Spring Boot serves both the frontend and /api/*
+  : "https://thefilegarage.onrender.com";// same-origin: Spring Boot serves both the frontend and /api/*
 
 // Clipdrop's documented max handled resolution is 5000px on the long edge.
-// Images are downscaled once at upload time (see app.js) to this cap, so every
+// Images are downscaled once at upload time (see photostudio.js) to this cap, so every
 // downstream step — preflight scan, presets, background removal,
 // export — works off that single resized copy. No separate full-res original
 // is kept.

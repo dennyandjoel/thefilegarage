@@ -5,7 +5,6 @@ import com.borderpass.service.CloudAiException.CloudAiConfigException;
 import com.borderpass.service.CloudAiException.CloudAiRateLimitException;
 import com.borderpass.service.CloudAiException.CloudAiUpstreamException;
 import org.springframework.core.io.ByteArrayResource;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.MultipartBodyBuilder;
 import org.springframework.stereotype.Service;
