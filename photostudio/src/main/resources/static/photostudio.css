@@ -4032,3 +4032,24 @@ body.dark .edit-close {
   .cam-controls button { padding: 7px 11px; font-size: 12px; }
   .cam-switch-ico { width: 13px; height: 13px; }
 }
+
+/* locked while "Please wait..." is showing */
+.settings-panel.ps-busy {
+  opacity: .68;
+  pointer-events: none;
+  transition: opacity .15s;
+}
+
+/* tablet: keep the main blocks at their 768px width, centred */
+@media (min-width: 768px) and (max-width: 1024px) {
+
+  .content .workspace,
+  .content .photo-actions,
+  .content .download-btn,
+  .content .footer-note {
+    width: 100%;
+    max-width: 728px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+}

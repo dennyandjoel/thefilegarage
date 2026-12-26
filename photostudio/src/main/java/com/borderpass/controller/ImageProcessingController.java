@@ -47,7 +47,11 @@ public class ImageProcessingController {
             return badRequest("No image file was provided.");
         }
         try {
-            byte[] result = clipdropService.removeBackground(image.getBytes(), image.getOriginalFilename());
+            byte[] bytes = image.getBytes();
+            if (!isSupportedImage(bytes)) {
+                return badRequest("Unsupported file type. Please upload a valid JPG, PNG, or WebP image.");
+            }
+            byte[] result = clipdropService.removeBackground(bytes, image.getOriginalFilename());
             if (result == null || result.length == 0) {
                 return ResponseEntity.status(HttpStatus.BAD_GATEWAY).body(Map.of("error", "Received empty response from Clipdrop."));
             }
@@ -69,6 +73,25 @@ public class ImageProcessingController {
     public ResponseEntity<Map<String, String>> handleMaxUploadSizeExceeded(MaxUploadSizeExceededException e) {
         return ResponseEntity.status(HttpStatus.PAYLOAD_TOO_LARGE)
                 .body(Map.of("error", "Uploaded image exceeds the 20MB size limit."));
+    }
+
+    // checks magic bytes, not the client-supplied name or Content-Type
+    private static boolean isSupportedImage(byte[] b) {
+        return matches(b, 0, 0xFF, 0xD8, 0xFF)
+                || matches(b, 0, 0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A)
+                || (matches(b, 0, 'R', 'I', 'F', 'F') && matches(b, 8, 'W', 'E', 'B', 'P'));
+    }
+
+    private static boolean matches(byte[] data, int offset, int... signature) {
+        if (data.length < offset + signature.length) {
+            return false;
+        }
+        for (int i = 0; i < signature.length; i++) {
+            if (data[offset + i] != (byte) signature[i]) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private ResponseEntity<?> badRequest(String message) {

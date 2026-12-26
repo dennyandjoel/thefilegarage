@@ -7,6 +7,9 @@ import jakarta.servlet.http.Cookie;
 import jakarta.servlet.http.HttpFilter;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.core.annotation.Order;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -17,23 +20,25 @@ import javax.crypto.spec.SecretKeySpec;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
+import java.security.NoSuchAlgorithmException;
 import java.security.MessageDigest;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Base64;
+import java.util.regex.Pattern;
 
 /**
  * Runs before ImageProcessingController's /api/remove-background and serves
  * GET /api/rate-limit directly without incrementing counters.
  *
- * Enforces two-layered daily rate limiting via RateLimiter:
- * - Layer 1: per-caller quota keyed by (IP + clientToken), where clientToken prefers
- *   a server-issued, HMAC-SHA256-signed HttpOnly cookie and falls back to X-Client-Fp.
- * - Layer 2: per-IP hard ceiling keyed by IP alone.
+ * Enforces a daily quota via RateLimiter, tracked separately by client IP,
+ * signed HttpOnly cookie and X-Client-Fp header.
  *
- * IP comes from X-Forwarded-For first (Render sits behind a proxy, so
- * request.getRemoteAddr() alone would return the proxy's IP, not the client's).
- * Falls back to getRemoteAddr() when the header is absent (e.g. local dev).
+ * Render puts Cloudflare and its own proxies in front of the app. They APPEND to
+ * X-Forwarded-For: "<anything the client sent>, <client>, <cloudflare>, <render>".
+ * So neither end of that list is reliable there. Cloudflare overwrites
+ * CF-Connecting-IP, so it is used when running on Render (RENDER env var).
+ * Elsewhere: the entry TRUSTED_PROXY_HOPS from the right, else the socket address.
  */
 @Component
 @Order(1)
@@ -43,9 +48,18 @@ public class RateLimitFilter extends HttpFilter {
     private static final String HMAC_ALGORITHM = "HmacSHA256";
     private static final Duration COOKIE_MAX_AGE = Duration.ofDays(365);
 
+    private static final Logger log = LoggerFactory.getLogger(RateLimitFilter.class);
+    private static final Pattern IP_PATTERN = Pattern.compile("(\\d{1,3}(\\.\\d{1,3}){3})|([0-9a-fA-F]*:[0-9a-fA-F:.]+)");
+
+    private final boolean onRender = "true".equalsIgnoreCase(System.getenv("RENDER"));
+    private final int trustedHops;
     private final RateLimiter rateLimiter = new RateLimiter();
     private final SecureRandom secureRandom = new SecureRandom();
     private final byte[] signingSecret = initSigningSecret();
+
+    public RateLimitFilter(@Value("${rate-limit.trusted-proxy-hops:1}") int trustedHops) {
+        this.trustedHops = trustedHops;
+    }
 
     @Override
     protected void doFilter(HttpServletRequest request, HttpServletResponse response, FilterChain chain)
@@ -63,8 +77,8 @@ public class RateLimitFilter extends HttpFilter {
 
         if (isRateLimitStatus) {
             String ip = extractClientIp(request);
-            String clientToken = resolveClientToken(cookieToken, request);
-            RateLimiter.Result status = rateLimiter.status(ip, clientToken);
+            RateLimiter.Result status = rateLimiter.status(ip, cookieToken, request.getHeader("X-Client-Fp"));
+            addCorsHeaders(request, response);
             setRateLimitHeaders(response, status);
             response.setStatus(200);
             response.setContentType("application/json");
@@ -79,11 +93,11 @@ public class RateLimitFilter extends HttpFilter {
         }
 
         String ip = extractClientIp(request);
-        String clientToken = resolveClientToken(cookieToken, request);
-        RateLimiter.Result result = rateLimiter.checkAndConsume(ip, clientToken);
+        RateLimiter.Result result = rateLimiter.checkAndConsume(ip, cookieToken, request.getHeader("X-Client-Fp"));
         setRateLimitHeaders(response, result);
 
         if (!result.allowed()) {
+            addCorsHeaders(request, response);
             response.setStatus(429);
             response.setContentType("application/json");
             response.getWriter().write("{\"error\":\"limit exceeded, try again tomorrow\"}");
@@ -98,15 +112,15 @@ public class RateLimitFilter extends HttpFilter {
         response.setHeader("X-RateLimit-Remaining", String.valueOf(result.remaining()));
     }
 
-    private String resolveClientToken(String cookieToken, HttpServletRequest request) {
-        if (cookieToken != null && !cookieToken.isBlank()) {
-            return cookieToken;
+    // responses written here never reach Spring MVC, so cross-origin callers need the headers added
+    private void addCorsHeaders(HttpServletRequest request, HttpServletResponse response) {
+        String origin = request.getHeader(HttpHeaders.ORIGIN);
+        String allowed = origin == null ? null : WebConfig.corsRules().checkOrigin(origin);
+        if (allowed != null) {
+            response.setHeader(HttpHeaders.ACCESS_CONTROL_ALLOW_ORIGIN, allowed);
+            response.setHeader(HttpHeaders.ACCESS_CONTROL_EXPOSE_HEADERS, "X-RateLimit-Limit, X-RateLimit-Remaining");
+            response.addHeader(HttpHeaders.VARY, HttpHeaders.ORIGIN);
         }
-        String fingerprint = request.getHeader("X-Client-Fp");
-        if (fingerprint != null && !fingerprint.isBlank()) {
-            return fingerprint.trim();
-        }
-        return "unknown";
     }
 
     private String extractValidCookieToken(HttpServletRequest request) {
@@ -177,18 +191,42 @@ public class RateLimitFilter extends HttpFilter {
     private byte[] initSigningSecret() {
         String envSecret = System.getenv("RATE_LIMIT_COOKIE_SECRET");
         if (envSecret != null && !envSecret.isBlank()) {
-            return envSecret.getBytes(StandardCharsets.UTF_8);
+            try {
+                return MessageDigest.getInstance("SHA-256")
+                        .digest(envSecret.trim().getBytes(StandardCharsets.UTF_8));
+            } catch (NoSuchAlgorithmException e) {
+                throw new IllegalStateException("SHA-256 is unavailable on this JVM.", e);
+            }
         }
+        log.warn("RATE_LIMIT_COOKIE_SECRET is not set: using a random key, so cookies reset on every restart.");
         byte[] key = new byte[32];
         secureRandom.nextBytes(key);
         return key;
     }
 
     private String extractClientIp(HttpServletRequest request) {
+        if (onRender) {
+            String edgeIp = validIp(request.getHeader("CF-Connecting-IP"));
+            if (edgeIp != null) {
+                return edgeIp;
+            }
+        }
         String forwarded = request.getHeader("X-Forwarded-For");
-        if (forwarded != null && !forwarded.isBlank()) {
-            return forwarded.split(",")[0].trim();
+        if (trustedHops > 0 && forwarded != null && !forwarded.isBlank()) {
+            String[] parts = forwarded.split(",");
+            String hop = validIp(parts[Math.max(0, parts.length - trustedHops)]);
+            if (hop != null) {
+                return hop;
+            }
         }
         return request.getRemoteAddr();
+    }
+
+    private static String validIp(String value) {
+        if (value == null) {
+            return null;
+        }
+        String ip = value.trim();
+        return ip.length() <= 45 && IP_PATTERN.matcher(ip).matches() ? ip : null;
     }
 }

@@ -405,6 +405,7 @@
         psUpdateCropGuide();
       }
       function psOnScanSweepEnd() {
+        if (psBusy) return;   /* never clear an active "Please wait..." overlay */
         scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden');
       }
       function psOnBackgroundCheck(r) {
@@ -454,6 +455,10 @@
       const psRemovePhotoBtn = document.getElementById('removePhotoBtn');
       const psEditPhotoBtn = document.getElementById('editPhotoBtn');
       function syncActionButtons() {
+        const busy = psBusy || StudioCore.isScanning();
+        uploadButton.disabled = busy; cameraButton.disabled = busy;
+        /* lock the whole panel via the parent, so each .field keeps its own inert state */
+        nbHome.inert = psBusy; nbHome.classList.toggle('ps-busy', psBusy);
         const photoReady = StudioCore.hasPhoto() && !StudioCore.isScanning() && !psBusy;   /* also locked while "Please wait..." runs */
         const passed = photoReady && StudioCore.getFaceDetected() === true;
         psDownloadBtn.disabled = !passed;
@@ -639,12 +644,15 @@
         psShowWait();
         StudioCore.applyClipdropOrLocalBgRemoval(hex, async ok => {
           if (seq !== psBgSeq) return;
+          if (ok) {
+            /* keep "Please wait..." up until the new image can actually paint */
+            try { await filePreview.decode(); } catch (_) { /* fall through */ }
+            if (seq !== psBgSeq) return;
+          }
           psBusy = false;
           psHideWait();
           syncActionButtons();
           if (ok) {
-            try { await filePreview.decode(); } catch (_) { /* fall through */ }
-            if (seq !== psBgSeq) return;
             psUpdateCropGuide();
             StudioCore.analyzeImageBackground(true);
             psScheduleExportBounds();
@@ -751,6 +759,7 @@
       function psResetEngineState() {
         StudioCore.resetEngineState();
         psBusy = false; psBgSeq++;
+        syncActionButtons();
       }
 
       /* edit modal glue (the modal itself lives in the last block of this file) */
@@ -762,7 +771,7 @@
         if (!StudioCore.getOriginalPhotoSrc() || !dataUrl) return;
         const seq = ++psLoadSeq;
         psResetEngineState();          /* clears the Clipdrop cutout cache + old scan results (the geometry changed) */
-        psBgSeq++; psHideWait(); psBusy = false;
+        psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();
         psEditedSrc = isOriginal ? null : dataUrl;
         StudioCore.setBaseImageSrc(dataUrl); psUploadedKB = StudioCore.dataUrlSizeKB(dataUrl);
         filePreview.removeAttribute('data-bg-replaced');
@@ -872,7 +881,7 @@
 
         /* fresh engine state for the new photo (studio-core.js globals) */
         psResetEngineState();
-        psBgSeq++; psHideWait(); psBusy = false;   /* drop any in-flight backdrop job for the old photo */
+        psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();   /* drop any in-flight backdrop job for the old photo */
         psResetEditingSettings();   /* new photo: Manual, Name & Date bar, country/preset and export slider back to defaults */
         StudioCore.setPhotoSources(finalUrl, finalUrl);
         psClearEdit();   /* new upload / camera capture: edit state back to defaults */
@@ -1062,7 +1071,7 @@
         if (!origSrc) return;
         const seq = ++psLoadSeq;
         psResetEngineState();   /* restore the source without automatically applying a backdrop */
-        psBgSeq++; psHideWait(); psBusy = false;
+        psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();
         filePreview.removeAttribute('data-bg-replaced');
         psClearEdit();
         StudioCore.setBaseImageSrc(origSrc); psUploadedKB = StudioCore.dataUrlSizeKB(origSrc);
@@ -1114,6 +1123,7 @@
       dropzone.addEventListener('drop', e => {
         e.preventDefault();
         dragDepth = 0; dropzone.classList.remove('dragover');
+        if (psBusy || StudioCore.isScanning()) return;
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (!file) return;
         if (camView.classList.contains('on')) closeCamera();
