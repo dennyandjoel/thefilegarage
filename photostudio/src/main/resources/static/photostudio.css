@@ -19,7 +19,7 @@
       display: none !important
     }
 
-    @media(min-width:1151px) {
+    @media(min-width:1154px) {
       .preview-panel {
         display: flex;
         flex-direction: column
@@ -1652,7 +1652,7 @@
         border-right: 1px solid var(--cl)
       }
 
-      @media(min-width:1151px) {
+      @media(min-width:1154px) {
         .sidebar {
           border-right: 1px solid;
           border-image: linear-gradient(to bottom, transparent 72px, var(--cl) 72px) 1
@@ -1733,7 +1733,7 @@
         background: #191a1d
       }
 
-      @media(min-width:1151px) {
+      @media(min-width:1154px) {
         .sidebar {
           padding: 0 14px 20px
         }
@@ -1885,7 +1885,7 @@
         border-color: var(--cl)
       }
 
-      @media (min-width: 1151px) and (max-width: 1370px) {
+      @media (min-width: 1154px) and (max-width: 1370px) {
         .category-row {
           grid-template-columns: repeat(3, minmax(0, 1fr));
           gap: 7px;
@@ -2057,7 +2057,7 @@
         flex: 0 0 auto
       }
 
-      @media(min-width:1151px) {
+      @media(min-width:1154px) {
         .sidebar {
           position: relative;
           overflow: hidden;
@@ -2758,8 +2758,7 @@
 
       .top-links .tl-card button:focus-visible {
         background: #fff1c2;
-        color: #1f1f23;
-        outline: 0
+        color: #1f1f23
       }
       @media (hover: hover) and (pointer: fine) {
         .top-links .tl-card button:hover {
@@ -3181,9 +3180,7 @@
   align-items: center;
   justify-content: center;
   padding: 18px;
-  background: rgba(15, 14, 12, .5);
-  -webkit-backdrop-filter: blur(6px);
-  backdrop-filter: blur(6px);
+  background: rgba(15, 14, 12, .62);
   opacity: 0;
   visibility: hidden;
   pointer-events: none;
@@ -3192,7 +3189,7 @@
 
 body.dark .edit-modal {
   --card: #222328;
-  background: rgba(0, 0, 0, .6)
+  background: rgba(0, 0, 0, .68)
 }
 
 .edit-modal.open {
@@ -3203,7 +3200,9 @@ body.dark .edit-modal {
 }
 
 .edit-dialog {
-  width: min(760px, 100%);
+  width: fit-content;
+  min-width: min(500px, calc(100vw - 32px));
+  max-width: min(760px, 100%);
   max-height: 92vh;
   overflow-y: auto;
   box-sizing: border-box;
@@ -3226,11 +3225,12 @@ body.dark .edit-modal {
 .edit-body {
   display: flex;
   align-items: center;
-  gap: 24px
+  justify-content: space-between;
+  gap: clamp(18px, 2.5vw, 28px)
 }
 
 .edit-stage-wrap {
-  flex: 1 1 auto;
+  flex: 0 1 auto;
   min-width: 0;
   display: flex;
   align-items: center;
@@ -3266,7 +3266,7 @@ body.dark .edit-modal {
   inset: 0;
   box-sizing: border-box;
   border: 2px dotted var(--yellow-deep, var(--yellow));
-  box-shadow: 0 0 0 9999px rgba(0, 0, 0, .45);
+  outline: 999px solid rgba(0, 0, 0, .45);
   cursor: move;
   touch-action: none
 }
@@ -3274,8 +3274,7 @@ body.dark .edit-modal {
 .edit-handle {
   position: absolute;
   box-sizing: border-box;
-  touch-action: none;
-  filter: drop-shadow(0 0 1px rgba(0, 0, 0, .55))
+  touch-action: none
 }
 
 /* hit areas lean outward so the middle of a small crop box stays draggable */
@@ -3398,7 +3397,7 @@ body.dark .edit-modal {
 
 .edit-tools {
   flex: 0 0 auto;
-  width: min(290px, 42%);
+  width: 268px;
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
@@ -3507,6 +3506,8 @@ body.dark .edit-close {
 
 @media (max-width: 640px) {
   .edit-dialog {
+    width: 100%;
+    min-width: 0;
     padding: 16px
   }
 
@@ -3525,8 +3526,8 @@ body.dark .edit-close {
   }
 }
 
-/* ---- Responsive layout: Tablet (<= 1150px) & Mobile (<= 760px, <= 480px) ---- */
-@media (max-width: 1150px) {
+/* ---- Responsive layout: Tablet (<= 1153px) & Mobile (<= 760px, <= 480px) ---- */
+@media (max-width: 1153px) {
   .app {
     display: flex;
     flex-direction: column;
@@ -4041,7 +4042,7 @@ body.dark .edit-close {
 }
 
 /* tablet: keep the main blocks at their 768px width, centred */
-@media (min-width: 768px) and (max-width: 1150px) {
+@media (min-width: 768px) and (max-width: 1153px) {
 
   .content .workspace,
   .content .photo-actions,
@@ -4052,4 +4053,101 @@ body.dark .edit-close {
     margin-left: auto;
     margin-right: auto;
   }
+}
+
+/* ---- navbar + drawer, coffee card, overlays (<= 1153px) ---- */
+.nav-menu-slot, #navMenuBtn, #navDrawer, #navDrawerBackdrop { display: none }
+
+@media (max-width: 1153px) {
+  .app > .sidebar { display: none }
+  .app .topbar { justify-content: flex-start; flex-wrap: nowrap; gap: 12px }
+  .topbar .brand { margin: 0 auto 0 0; padding: 0; border: 0; height: auto }
+  #navMenuBtn { display: grid; place-items: center; width: 40px; height: 40px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer }
+  #navMenuBtn svg { width: 24px; height: 24px }
+
+  #navDrawerBackdrop { display: block; position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, .45); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s }
+  #navDrawerBackdrop.open { opacity: 1; visibility: visible }
+  #navDrawer { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100001; width: min(280px, 82vw); overflow-y: auto; padding: 18px 12px; background: #fff; box-shadow: 4px 0 24px rgba(0, 0, 0, .18); transform: translateX(-100%); visibility: hidden; transition: transform .28s ease, visibility .28s }
+  body.dark #navDrawer { background: #202125 }
+  #navDrawer.open { transform: none; visibility: visible }
+
+  #navDrawer .top-links, #navDrawer .tl-menu { display: flex; flex-direction: column; align-items: stretch; position: static; width: 100%; height: auto; margin: 0; padding: 0; gap: 4px }
+  #navDrawer .tl-menu { gap: 0 }
+  #navDrawer .top-links button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 44px; height: auto; margin: 0; padding: 10px 12px; border: 0; box-shadow: none; transform: none; font-size: 15px }
+  #navDrawer .tl-ico, #navDrawer .tl-item-ico { display: block; width: 20px; height: 20px; flex: 0 0 auto }
+  #navDrawer .tl-chev { margin-left: auto; transition: transform .25s }
+  #navDrawer .tl-menu.open .tl-chev { transform: rotate(180deg) }
+  #navDrawer .tl-pop { display: grid; grid-template-rows: 0fr; position: static; width: 100%; margin: 0; padding: 0; opacity: 0; visibility: hidden; transform: none; pointer-events: auto; transition: grid-template-rows .25s, opacity .25s, visibility .25s }
+  #navDrawer .tl-menu.open .tl-pop { grid-template-rows: 1fr; opacity: 1; visibility: visible }
+  #navDrawer .tl-pop::before, #navDrawer .tl-pop::after { display: none }
+  #navDrawer .tl-card { display: block; position: static; min-width: 0; min-height: 0; overflow: hidden; margin: 0; padding: 0 0 0 20px; border: 0; box-shadow: none; background: transparent; transform: none }
+
+  .app > .premium { display: grid; grid-template-columns: auto 1fr auto; align-items: center; column-gap: 8px; row-gap: 2px; width: min(425px, calc(100% - 24px)); max-width: none; margin: 18px auto 24px; padding: 12px 14px; text-align: left }
+  .app > .premium h3 { grid-area: 1 / 1; margin: 0; font-size: 14px; white-space: nowrap }
+  .app > .premium .cup { grid-area: 1 / 2; justify-self: start; margin: 0; zoom: .6 }
+  .app > .premium p { grid-area: 2 / 1 / 3 / 3; margin: 0; max-width: none; font-size: 11px; line-height: 1.35; text-wrap: balance }
+  .app > .premium .upgrade { grid-area: 1 / 3 / 3 / 4; width: auto; margin: 0; padding: 9px 11px; font-size: 12px; white-space: nowrap }
+
+  .app #dropzone { position: relative; overflow: hidden }
+  .app .drop-panel.touch-compact > .dropzone { flex-shrink: 0 }
+  .app #scannerLaser, .app #scanningOverlay { z-index: 4 }
+  .app #camView { z-index: 5 }
+}
+
+@media (max-width: 480px) {
+  .photo-actions.ps-moved { display: none }
+  #dropExtrasActions > button, .drop-actions > button { flex: 0 0 auto; width: auto; min-width: 0; min-height: 44px; margin: 0; padding: 8px 12px; font-size: 12.5px }
+  #dropExtrasActions > button[hidden], .drop-actions > button[hidden] { display: none !important }
+  #dropzone.has-photo .drop-actions { flex-direction: row; flex-wrap: wrap; align-content: center; gap: 8px; padding: 12px }
+}
+
+/* ---- morphing menu button + drawer offset ---- */
+@media (max-width: 1153px) {
+  .app .topbar.drawer-open { z-index: auto }
+  .nav-menu-slot { display: block; width: 40px; height: 40px; flex: 0 0 40px }
+  #navMenuBtn { display: block; position: relative }
+  #navMenuBtn .nm-bar { position: absolute; left: 9px; width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .2s ease }
+  #navMenuBtn .nm-bar:nth-child(1) { top: 12px }
+  #navMenuBtn .nm-bar:nth-child(2) { top: 18.75px }
+  #navMenuBtn .nm-bar:nth-child(3) { top: 25.5px }
+  #navMenuBtn.pinned { position: fixed; top: 12px; left: 16px; z-index: 100002; color: #27272b }
+  body.dark #navMenuBtn.pinned { color: #f2f0eb }
+  #navMenuBtn.open .nm-bar:nth-child(1) { transform: translateY(6.75px) rotate(45deg) }
+  #navMenuBtn.open .nm-bar:nth-child(2) { opacity: 0; transform: scaleX(0) }
+  #navMenuBtn.open .nm-bar:nth-child(3) { transform: translateY(-6.75px) rotate(-45deg) }
+  #navDrawer { padding-top: 64px }
+  #navDrawer .top-links { transform: translateY(-6px); opacity: .7; transition: transform .28s ease, opacity .25s ease }
+  #navDrawer.open .top-links { transform: translateY(6px); opacity: 1 }
+  .app > .premium p { font-size: 12px; line-height: 1.4 }
+}
+
+/* phones: three buttons on row 1, Revert / Remove on row 2 */
+.ps-act-break { display: none }
+@media (max-width: 480px) {
+  #dropExtrasActions, #dropzone.has-photo .drop-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; width: 100% }
+  .ps-act-break { display: block; flex-basis: 100%; height: 0; margin: 0 0 -8px; padding: 0 }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#uploadButton, #cameraButton, #editPhotoBtn) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; padding: 8px 6px; font-size: 11.5px }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#resetPhotoBtn, #removePhotoBtn) { flex: 1 1 calc(50% - 4px) !important; width: auto !important; min-width: 0 !important; justify-content: center }
+  #editPhotoBtn[hidden], #resetPhotoBtn[hidden] { display: none !important }
+}
+
+/* ---- keyboard focus + readability ---- */
+html body :is(button, a, input, select, textarea, [tabindex], [role="switch"], [role="button"]):focus-visible { outline: 2px solid #c99400; outline-offset: 2px }
+html body.dark :is(button, a, input, select, textarea, [tabindex], [role="switch"], [role="button"]):focus-visible { outline-color: #ffd84d }
+html body #navDrawer button:focus-visible { outline-offset: -2px }
+.footer-note { color: #66656b }
+body.dark .footer-note { color: #aaa9ad }
+.ex-hint { font-size: 12px; line-height: 1.4 }
+.cl-row { align-items: center }
+@media (max-width: 480px) {
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > button svg { flex: 0 0 auto; margin: 0 }
+  #editPhotoBtn[hidden] { display: none !important }
+}
+
+/* phones: rows are Upload + Camera, then Edit, then Revert + Remove */
+@media (max-width: 480px) {
+  .photo-actions { display: none !important }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#uploadButton, #cameraButton, #resetPhotoBtn, #removePhotoBtn) { flex: 1 1 calc(50% - 4px) !important; min-width: 0 !important }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > #editPhotoBtn { flex: 1 1 100% !important; width: 100% !important }
+  #editPhotoBtn[hidden], #resetPhotoBtn[hidden] { display: none !important }
 }

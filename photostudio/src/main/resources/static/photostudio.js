@@ -131,10 +131,10 @@
       };
       psUnpinTl = () => { tlPinned = false; setTlOpen(false); };
       tlMenu.addEventListener('pointerenter', e => {
-        if (e.pointerType === 'mouse') setTlOpen(true);
+        if (e.pointerType === 'mouse' && !tlMenu.closest('#navDrawer')) setTlOpen(true);
       });
       tlMenu.addEventListener('pointerleave', e => {
-        if (e.pointerType === 'mouse' && !tlPinned) setTlOpen(false);
+        if (e.pointerType === 'mouse' && !tlPinned && !tlMenu.closest('#navDrawer')) setTlOpen(false);
       });
       tlMore.addEventListener('click', () => {
         tlPinned = !tlPinned;
@@ -146,7 +146,7 @@
         setTlOpen(false);
       });
       document.addEventListener('click', e => {
-        if (!tlMenu.contains(e.target)) {
+        if (!tlMenu.contains(e.target) && !tlMenu.closest('#navDrawer')) {
           tlPinned = false;
           setTlOpen(false);
         }
@@ -465,6 +465,8 @@
         psResetPhotoBtn.disabled = !passed;
         psRemovePhotoBtn.disabled = !photoReady;
         psEditPhotoBtn.hidden = !passed;
+        /* phones: a flagged or still-scanning photo gets no Revert button */
+        psResetPhotoBtn.hidden = window.matchMedia('(max-width: 480px)').matches && StudioCore.hasPhoto() && !passed;
       }
       const mWidth = document.getElementById('mWidth'), mHeight = document.getElementById('mHeight');
       const nbName = document.getElementById('nbName');
@@ -829,7 +831,7 @@
       const psPremium = document.querySelector('.premium');
       const psFooter = document.querySelector('footer.site-footer');
       if (psSidebar && psPremium && psFooter && window.matchMedia) {
-        const psPremiumMq = window.matchMedia('(max-width: 1150px)');
+        const psPremiumMq = window.matchMedia('(max-width: 1153px)');
         const syncPremiumPlacement = () => {
           if (psPremiumMq.matches) {
             if (psPremium.parentElement !== psFooter.parentElement || psPremium.nextElementSibling !== psFooter) {
@@ -843,6 +845,46 @@
         if (psPremiumMq.addEventListener) psPremiumMq.addEventListener('change', syncPremiumPlacement);
         else if (psPremiumMq.addListener) psPremiumMq.addListener(syncPremiumPlacement);
       }
+
+      /* <= 1153px: one navbar plus a left drawer. Brand and links are moved, never cloned (no duplicate IDs). */
+      const psNavMQ = window.matchMedia('(max-width: 1153px)');
+      const navBtn = document.getElementById('navMenuBtn'), navDrawer = document.getElementById('navDrawer'), navBackdrop = document.getElementById('navDrawerBackdrop');
+      const psBrand = document.querySelector('.brand'), psTopbar = document.querySelector('.topbar'), psTopLinks = document.querySelector('.top-links');
+      let navUnpinTimer = 0;
+      /* .open = bars morphed to ×; .pinned = button held above the drawer until it has slid away */
+      const unpinNavBtn = () => { navBtn.classList.remove('pinned'); psTopbar.classList.remove('drawer-open'); };
+      function setDrawer(open) {
+        clearTimeout(navUnpinTimer);
+        if (open) {
+          navBtn.classList.add('pinned');
+          psTopbar.classList.add('drawer-open');   /* topbar z-index would trap the button under the backdrop */
+          void navBtn.offsetWidth;                 /* settle the fixed layer before the bars morph */
+        }
+        [navBtn, navDrawer, navBackdrop].forEach(el => el.classList.toggle('open', open));
+        if (!open) {
+          if (psNavMQ.matches && navBtn.classList.contains('pinned')) navUnpinTimer = setTimeout(unpinNavBtn, 280);
+          else unpinNavBtn();
+        }
+        navBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        navDrawer.inert = !open;
+        navBtn.setAttribute('aria-expanded', String(open));
+        if (!open && psUnpinTl) psUnpinTl();
+      }
+      function syncNavPlacement() {
+        setDrawer(false);
+        if (psNavMQ.matches) {
+          navBtn.parentElement.after(psBrand); navDrawer.appendChild(psTopLinks);
+        } else {
+          psSidebar.prepend(psBrand); psTopbar.insertBefore(psTopLinks, psTopbar.querySelector('.top-actions'));
+        }
+      }
+      navBtn.addEventListener('click', () => setDrawer(!navDrawer.classList.contains('open')));
+      navBackdrop.addEventListener('click', () => setDrawer(false));
+      document.addEventListener('keydown', e => {
+        if (e.key === 'Escape' && navDrawer.classList.contains('open')) { setDrawer(false); navBtn.focus(); }
+      });
+      psNavMQ.addEventListener ? psNavMQ.addEventListener('change', syncNavPlacement) : psNavMQ.addListener(syncNavPlacement);
+      syncNavPlacement();
 
       function psReadFileAsDataUrl(file) {
         return new Promise((resolve, reject) => {
@@ -913,7 +955,7 @@
       const psNarrowMQ = window.matchMedia('(max-width: 1024px)'), psTouchMQ = window.matchMedia('(hover: none), (pointer: coarse)');
       const psTouchCompact = () => psNarrowMQ.matches && psTouchMQ.matches;
       dropzone.addEventListener('click', e => {
-        if (e.target.closest('#uploadButton, #cameraButton, #editPhotoBtn, #camView, #scanningOverlay')) return;
+        if (e.target.closest('#uploadButton, #cameraButton, #editPhotoBtn, #camView, #scanningOverlay, #resetPhotoBtn, #removePhotoBtn')) return;
         if (psBusy || StudioCore.isScanning()) return;
         if (dropzone.classList.contains('has-photo')) {
           if (psTouchCompact()) return;   /* touch layout: buttons sit under the box, tapping the photo does nothing */
@@ -923,12 +965,15 @@
       });
       const psDropExtras = document.getElementById('dropExtras'), psDropExtrasActions = document.getElementById('dropExtrasActions');
       const psDropActions = dropzone.querySelector('.drop-actions');
-      let psLastCompact = null, psLastHas = null, psLayoutRunning = false, psLayoutFrame = 0;
+      const psActBreak = Object.assign(document.createElement('span'), { className: 'ps-act-break', ariaHidden: 'true' });
+      const psPhoneMQ = window.matchMedia('(max-width: 480px)'), psPhotoActions = document.querySelector('.photo-actions');
+      let psLastCompact = null, psLastHas = null, psLastPhone = null, psLayoutRunning = false, psLayoutFrame = 0;
       function psLayoutDropExtras() {
         if (psLayoutRunning) return;
         const compact = psTouchCompact(), has = dropzone.classList.contains('has-photo');
-        if (compact === psLastCompact && has === psLastHas) return;   /* nothing changed: leave the DOM alone */
-        psLayoutRunning = true; psLastCompact = compact; psLastHas = has;
+        const phone = psPhoneMQ.matches;
+        if (compact === psLastCompact && has === psLastHas && phone === psLastPhone) return;   /* nothing changed: leave the DOM alone */
+        psLayoutRunning = true; psLastCompact = compact; psLastHas = has; psLastPhone = phone;
         try {
         if (psDropPanel.classList.contains('touch-compact') !== compact) psDropPanel.classList.toggle('touch-compact', compact);   /* only on change: no observer loop */
         if (compact) {
@@ -937,13 +982,20 @@
         } else if (bgLimitNote.parentElement !== dropzone) dropzone.insertBefore(bgLimitNote, psDropActions);
         const host = compact && has ? psDropExtrasActions : psDropActions;
         [uploadButton, document.getElementById('cameraButton'), psEditPhotoBtn].forEach(b => { if (b.parentElement !== host) host.appendChild(b); });
+        /* phones with a photo: Revert / Remove join the upload-area buttons */
+        const inUpload = phone && has;
+        /* line break so Revert / Remove start a second row */
+        if (inUpload) host.appendChild(psActBreak); else psActBreak.remove();
+        [psResetPhotoBtn, psRemovePhotoBtn].forEach(b => (inUpload ? host : psPhotoActions).appendChild(b));
+        psPhotoActions.classList.toggle('ps-moved', inUpload);
+        syncActionButtons();
         } finally { psLayoutRunning = false; }
       }
       /* only the dropzone's has-photo class matters; .touch-compact is set by the function itself */
       new MutationObserver(psLayoutDropExtras).observe(dropzone, { attributes: true, attributeFilter: ['class'] });
       const psScheduleLayout = () => { cancelAnimationFrame(psLayoutFrame); psLayoutFrame = requestAnimationFrame(psLayoutDropExtras); };
       window.addEventListener('resize', psScheduleLayout); window.addEventListener('orientationchange', psScheduleLayout);
-      [psNarrowMQ, psTouchMQ].forEach(mq => (mq.addEventListener ? mq.addEventListener('change', psLayoutDropExtras) : mq.addListener(psLayoutDropExtras)));
+      [psNarrowMQ, psTouchMQ, psPhoneMQ].forEach(mq => (mq.addEventListener ? mq.addEventListener('change', psLayoutDropExtras) : mq.addListener(psLayoutDropExtras)));
       psLayoutDropExtras();
       const camView = document.getElementById('camView'), camVideo = document.getElementById('camVideo'), camPopup = document.getElementById('camPopup');
       const camSwitch = document.getElementById('camSwitch');
@@ -1742,13 +1794,21 @@
   btnFlipH.addEventListener('click', () => flip(true));
 
   /* crop box: 8 handles resize, the body drags (pointer events cover mouse, touch and pen) */
-  let drag = null;
+  let drag = null, dragRaf = 0;
+  const cancelDragFrame = () => { cancelAnimationFrame(dragRaf); dragRaf = 0; };
+  function applyDragCrop(l, t, r, b) {
+    const s = box.style;
+    s.left = (drag.imgLeft + l) + 'px'; s.top = (drag.imgTop + t) + 'px';
+    s.width = (r - l) + 'px'; s.height = (b - t) + 'px';
+  }
   box.addEventListener('pointerdown', e => {
     if (drag) return;   /* a second finger must not hijack the active drag */
     if (!psEditDraft || (e.pointerType === 'mouse' && e.button !== 0)) return;
     const W = img.clientWidth, H = img.clientHeight; if (!W || !H) return;
     const c = psEditDraft.crop, h = e.target.closest('.edit-handle');
+    /* layout is read once here, so pointermove never forces a reflow */
     drag = { mode: h ? h.dataset.handle : 'move', id: e.pointerId, x0: e.clientX, y0: e.clientY, W, H,
+      imgLeft: img.offsetLeft, imgTop: img.offsetTop,
       l: c.x * W, t: c.y * H, r: (c.x + c.w) * W, b: (c.y + c.h) * H };
     try { box.setPointerCapture(e.pointerId); } catch (_) { /* no capture: window-level moves still arrive */ }
     e.preventDefault();
@@ -1768,11 +1828,14 @@
       if (mode.includes('s')) b = clamp(d.b + dy, d.t + minH, d.H);
     }
     psEditDraft.crop = { x: l / d.W, y: t / d.H, w: (r - l) / d.W, h: (b - t) / d.H };
-    layoutCrop();
+    d.rect = [l, t, r, b];
+    if (!dragRaf) dragRaf = requestAnimationFrame(() => { dragRaf = 0; if (drag && drag.rect) applyDragCrop(...drag.rect); });
   });
   const endDrag = e => {
     if (!drag || e.pointerId !== drag.id) return;
     try { box.releasePointerCapture(e.pointerId); } catch (_) { /* already released */ }
+    cancelDragFrame();
+    if (drag.rect && psEditDraft) applyDragCrop(...drag.rect);   /* final position, no stale frame */
     drag = null;
   };
   window.addEventListener('pointerup', endDrag);
@@ -1796,6 +1859,7 @@
     return true;
   }
   function close() {
+    cancelDragFrame();
     drag = null;
     modal.classList.remove('open');
     psEditDraft = null; renderSeq++;
