@@ -233,12 +233,14 @@ function rotationMatrixToEulerDegrees(m) {
     return { pitch: toDeg(pitch), yaw: toDeg(yaw), roll: toDeg(roll) };
 }
 
+// Returns 'detected', 'none' (the model ran and found no face) or 'unavailable' (it could not run).
 async function detectFaceMeshLandmarks() {
     const img = StudioCore.image();
     const model = await initialiseFaceLandmarker();
-    if (!model || !img.complete || !img.naturalWidth) return false;
+    lastFaceBox = null;
     lastFaceLandmarks = null;
     lastHeadPose = null;
+    if (!model || !img.complete || !img.naturalWidth) return 'unavailable';
     let result, source = null;
     try {
         // Let the browser paint (laser/status badge) before the heavy, synchronous inference.
@@ -262,7 +264,7 @@ async function detectFaceMeshLandmarks() {
         const msg = String((err && err.message) || err);
         if (!source || !/activeTexture|webgl|gl context|texture/i.test(msg)) {
             console.warn("Face landmark detection failed:", err);
-            return false;
+            return 'unavailable';
         }
         // WebGL / texture-bind failure: rebuild on CPU with a fresh resolver and feed raw ImageData (no texture bind).
         try {
@@ -276,17 +278,17 @@ async function detectFaceMeshLandmarks() {
             result = cpuModel.detect(ctx.getImageData(0, 0, c.width, c.height));
         } catch (err2) {
             console.warn("Face landmark detection failed:", err2);
-            return false;
+            return 'unavailable';
         }
     }
     const landmarks = result?.faceLandmarks?.[0];
-    if (!landmarks || !landmarks.length) return false;
+    if (!landmarks || !landmarks.length) return 'none';
     lastFaceLandmarks = landmarks; // array of {x,y,z} normalized [0,1] — same shape the rest of the app already expects
     const matrix = result?.facialTransformationMatrixes?.[0]?.data;
     if (matrix) lastHeadPose = rotationMatrixToEulerDegrees(matrix);
     const xs = lastFaceLandmarks.map(p => p.x), ys = lastFaceLandmarks.map(p => p.y);
     lastFaceBox = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
-    return true;
+    return 'detected';
 }
 
 // Shared skin-tone pixel test - was duplicated (and could drift out of sync) between
@@ -297,9 +299,34 @@ function isSkinPixel(r, g, b) {
         Math.abs(r - g) > 14 && r > g && r > b;
 }
 
+// Largest 8-connected group of true cells in a size x size grid, as a list of {x, y}.
+function largestCluster(cells, size) {
+    const seen = new Uint8Array(cells.length);
+    let best = [];
+    for (let start = 0; start < cells.length; start++) {
+        if (!cells[start] || seen[start]) continue;
+        seen[start] = 1;
+        const cluster = [], stack = [start];
+        while (stack.length) {
+            const i = stack.pop(), x = i % size, y = Math.floor(i / size);
+            cluster.push({ x, y });
+            for (let ny = Math.max(0, y - 1); ny <= Math.min(size - 1, y + 1); ny++) {
+                for (let nx = Math.max(0, x - 1); nx <= Math.min(size - 1, x + 1); nx++) {
+                    const n = ny * size + nx;
+                    if (cells[n] && !seen[n]) { seen[n] = 1; stack.push(n); }
+                }
+            }
+        }
+        if (cluster.length > best.length) best = cluster;
+    }
+    return best;
+}
+
 async function runFaceHeuristicDetection() {
     const img = StudioCore.image();
-    if (await detectFaceMeshLandmarks()) return true;
+    const meshStatus = await detectFaceMeshLandmarks();
+    if (meshStatus === 'detected') return true;
+    if (meshStatus === 'none') return false; // the model checked the image: no skin-colour second guess
     return new Promise((resolve) => {
         if (!img.complete || img.naturalWidth === 0) {
             lastFaceBox = null;
@@ -316,38 +343,39 @@ async function runFaceHeuristicDetection() {
             const imgData = ctx.getImageData(0, 0, GRID, GRID);
             const data = imgData.data;
 
-            const skinCells = [];
-            let rAvg = 0;
-            for (let i = 0; i < data.length; i += 4) rAvg += data[i];
-            rAvg = rAvg / (data.length / 4);
+            const skin = new Array(GRID * GRID);
+            for (let i = 0; i < skin.length; i++) {
+                skin[i] = isSkinPixel(data[i * 4], data[i * 4 + 1], data[i * 4 + 2]);
+            }
+            const cluster = largestCluster(skin, GRID);
+            const coverage = cluster.length / (GRID * GRID);
+            let passed = false;
 
-            let variance = 0;
-            for (let i = 0; i < data.length; i += 4) variance += Math.abs(data[i] - rAvg);
-            const meanVariance = variance / (data.length / 4);
+            if (cluster.length >= 6 && coverage > 0.05 && coverage < 0.65) {
+                const xs = cluster.map(c => c.x), ys = cluster.map(c => c.y);
+                const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
+                const boxW = maxX - minX + 1, boxH = maxY - minY + 1;
+                const aspect = boxW / boxH;
 
-            for (let y = 0; y < GRID; y++) {
-                for (let x = 0; x < GRID; x++) {
-                    const idx = (y * GRID + x) * 4;
-                    if (isSkinPixel(data[idx], data[idx + 1], data[idx + 2])) skinCells.push({ x, y });
+                // luminance variation inside the box: a face has features, a flat surface does not
+                const luma = [];
+                for (let y = minY; y <= maxY; y++) {
+                    for (let x = minX; x <= maxX; x++) {
+                        const i = (y * GRID + x) * 4;
+                        luma.push(0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2]);
+                    }
+                }
+                const mean = luma.reduce((sum, v) => sum + v, 0) / luma.length;
+                const deviation = luma.reduce((sum, v) => sum + Math.abs(v - mean), 0) / luma.length;
+
+                passed = boxW >= 3 && boxH >= 3 && aspect >= 0.45 && aspect <= 1.7 &&
+                    cluster.length / (boxW * boxH) >= 0.35 && deviation > 8;
+                if (passed) {
+                    lastFaceBox = { minX: minX / GRID, maxX: (maxX + 1) / GRID, minY: minY / GRID, maxY: (maxY + 1) / GRID };
                 }
             }
-
-            const skinRatio = skinCells.length / (GRID * GRID);
-
-            if (skinRatio > 0.06 && skinRatio < 0.7 && meanVariance > 8 && skinCells.length > 4) {
-                // Derive an approximate bounding box (normalized 0-1) around the skin cluster
-                const xs = skinCells.map(c => c.x), ys = skinCells.map(c => c.y);
-                lastFaceBox = {
-                    minX: Math.min(...xs) / GRID,
-                    maxX: (Math.max(...xs) + 1) / GRID,
-                    minY: Math.min(...ys) / GRID,
-                    maxY: (Math.max(...ys) + 1) / GRID
-                };
-                resolve(true);
-            } else {
-                lastFaceBox = null;
-                resolve(false);
-            }
+            if (!passed) lastFaceBox = null;
+            resolve(passed);
         } catch (err) {
             // Fail-safe: if canvas sampling throws (e.g. tainted canvas), we cannot verify a face,
             // so err on the side of flagging it rather than silently claiming compliance.
