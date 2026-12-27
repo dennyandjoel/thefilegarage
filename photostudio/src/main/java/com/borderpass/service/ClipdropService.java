@@ -68,7 +68,7 @@ public class ClipdropService {
         bodyBuilder.part("image_file", new ByteArrayResource(imageBytes) {
             @Override
             public String getFilename() { return filename != null ? filename : "upload.jpg"; }
-        });
+        }).contentType(isPng(imageBytes, filename) ? MediaType.IMAGE_PNG : MediaType.IMAGE_JPEG);
 
         log.debug("Clipdrop: sending request, imageBytes={}", imageBytes.length);
         try {
@@ -93,16 +93,22 @@ public class ClipdropService {
                             return response.releaseBody().then(Mono.error(
                                     new CloudAiRateLimitException("Clipdrop rate limit reached.")));
                         }
-                        return response.bodyToMono(byte[].class)
-                                .defaultIfEmpty(new byte[0])
-                                .flatMap(ignored -> Mono.error(new CloudAiUpstreamException(
-                                        "Clipdrop request failed: " + response.statusCode(), null)));
+                        int status = response.statusCode().value();
+                        return response.bodyToMono(String.class)
+                                .defaultIfEmpty("")
+                                .onErrorReturn("")
+                                .flatMap(body -> {
+                                    String detail = body.replace(apiKey, "***").replaceAll("\\s+", " ");
+                                    log.warn("Clipdrop returned HTTP {} - {}", status,
+                                            detail.substring(0, Math.min(300, detail.length())));
+                                    return Mono.error(toException(status));
+                                });
                     })
                     .timeout(RESPONSE_TIMEOUT)
                     .block();
             log.debug("Clipdrop: success, responseBytes={}", result != null ? result.length : 0);
             return result;
-        } catch (CloudAiRateLimitException | CloudAiUpstreamException e) {
+        } catch (CloudAiRateLimitException | CloudAiUpstreamException | IllegalArgumentException e) {
             log.warn("Clipdrop: request failed at exchange stage: {}", e.getClass().getSimpleName());
             throw e;
         } catch (Exception e) {
@@ -116,4 +122,21 @@ public class ClipdropService {
         }
     }
 
+    private static boolean isPng(byte[] bytes, String filename) {
+        if (bytes.length > 3 && bytes[0] == (byte) 0x89 && bytes[1] == 'P' && bytes[2] == 'N' && bytes[3] == 'G') {
+            return true;
+        }
+        return filename != null && filename.toLowerCase(java.util.Locale.ROOT).endsWith(".png");
+    }
+
+    private static RuntimeException toException(int status) {
+        return switch (status) {
+            case 401, 403 -> new CloudAiUpstreamException("Clipdrop API key was rejected or expired.");
+            case 402 -> new CloudAiUpstreamException("Clipdrop API credits exhausted.");
+            case 400, 422 -> new IllegalArgumentException("Clipdrop rejected the uploaded image format or dimensions.");
+            default -> new CloudAiUpstreamException(status >= 500
+                    ? "Clipdrop service is temporarily unavailable."
+                    : "Clipdrop request failed (HTTP " + status + ").");
+        };
+    }
 }

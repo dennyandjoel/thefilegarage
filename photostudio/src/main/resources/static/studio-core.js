@@ -826,13 +826,14 @@ async function applyClipdropOrLocalBgRemoval(targetHex, onDone, sourceOverride) 
         let message = "Background removal is temporarily unavailable. The original image has been kept.";
         if (err instanceof ApiError) {
             if (err.kind === "missing_key") {
-                message = "Cloud background removal is not configured on the server yet.";
+                message = "Background removal is not configured on the server yet.";
             } else if (err.kind === "rate_limited") {
-                message = "Background removal hit a rate limit — please try again shortly.";
+                message = "Background removal hit a rate limit — please try again tomorrow.";
             } else if (err.kind === "network" || err.kind === "timeout") {
                 message = err.message || "Could not reach the server for background removal. Check your connection and try again.";
             } else {
-                message = "Cloud background removal failed. The original image has been kept.";
+                message = ((err.kind === "upstream_error" || err.kind === "invalid_request") && err.message) ||
+                    "The original image has been kept.";
             }
             console.warn(`[Clipdrop] ${err.kind}: ${err.message}`);
         } else {

@@ -76,6 +76,23 @@ async function handleApiResponse(response) {
     throw new ApiError(message, "invalid_request");
 }
 
+async function toJpegBlob(dataUrl) {
+    const fail = () => new ApiError("This image format could not be converted. Please upload a JPG or PNG.", "invalid_request");
+    const img = new Image();
+    img.src = dataUrl;
+    try { await img.decode(); } catch (_) { throw fail(); }
+    const canvas = document.createElement("canvas");
+    canvas.width = img.naturalWidth;
+    canvas.height = img.naturalHeight;
+    const ctx = canvas.getContext("2d");
+    ctx.fillStyle = "#fff";   // JPEG has no alpha: transparent areas would turn black
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, 0, 0);
+    const blob = await new Promise(resolve => canvas.toBlob(resolve, "image/jpeg", 0.94));
+    if (!blob) throw fail();
+    return blob;
+}
+
 class ApiError extends Error {
     constructor(message, kind) {
         super(message);
@@ -150,7 +167,9 @@ async function removeBackgroundCloud(imageDataUrl) {
         window.addEventListener("offline", onOffline);
         let response;
         try {
-            const blob = dataUrlToBlob(imageDataUrl);
+            let blob = dataUrlToBlob(imageDataUrl);
+            // Clipdrop gets real PNG or JPEG only; WebP and others are re-encoded.
+            if (blob.type !== "image/png" && blob.type !== "image/jpeg") blob = await toJpegBlob(imageDataUrl);
             // Preserve the existing multipart field and filename format.
             const ext = blob.type === "image/png" ? "png" : "jpg";
             formData.append("image", blob, `upload.${ext}`);

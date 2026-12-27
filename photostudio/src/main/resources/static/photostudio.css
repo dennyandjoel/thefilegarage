@@ -996,7 +996,7 @@
         gap: 7px
       }
 
-      @media (max-width: 420px) {
+      @media (max-width: 630px) {
         .category-row {
           grid-template-columns: 1fr;
         }
@@ -1886,10 +1886,10 @@
         border-color: var(--cl)
       }
 
-      @media (min-width: 1154px) and (max-width: 1370px) {
+      @media (min-width: 1154px) and (max-width: 1820px) {
         .category-row {
           grid-template-columns: repeat(3, minmax(0, 1fr));
-          gap: 7px;
+          gap: 8px;
           align-items: stretch;
         }
 
@@ -1898,10 +1898,10 @@
           flex-direction: column;
           justify-content: center;
           gap: 5px;
-          padding: 9px 6px;
-          min-height: 56px;
+          padding: 10px 8px;
+          min-height: 60px;
           border-radius: 16px;
-          font-size: 12px;
+          font-size: 12.5px;
           line-height: 1.2;
         }
       }
@@ -3819,59 +3819,6 @@ body.dark .edit-close {
     padding: 14px 12px 28px;
   }
 
-  .hero {
-    flex-direction: column;
-    align-items: center;
-    text-align: center;
-    min-height: auto;
-    padding: 6px 4px 16px;
-    gap: 12px;
-  }
-
-  .hero-copy {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  .hero .hero-copy h1 {
-    font-size: 31px;
-    letter-spacing: -1px;
-    margin-bottom: 8px;
-  }
-
-  .hero p {
-    font-size: 13.5px;
-    max-width: 300px;
-    margin: 0 auto;
-  }
-
-  .mascot-scene {
-    position: relative;
-    right: auto;
-    bottom: auto;
-    width: 170px;
-    height: 148px;
-    margin: 0 auto;
-  }
-
-  .mascot-art {
-    width: 140px;
-    height: 144px;
-  }
-
-  .blob {
-    width: 134px;
-    height: 134px;
-    right: 14px;
-    top: 4px;
-  }
-
-  .blob:before {
-    width: 78px;
-    height: 78px;
-    left: -38px;
-    top: 48px;
-  }
 
   .panel {
     padding: 16px 14px;
@@ -4123,15 +4070,6 @@ body.dark .edit-close {
 }
 
 /* phones: three buttons on row 1, Revert / Remove on row 2 */
-.ps-act-break { display: none }
-@media (max-width: 480px) {
-  #dropExtrasActions, #dropzone.has-photo .drop-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; width: 100% }
-  .ps-act-break { display: block; flex-basis: 100%; height: 0; margin: 0 0 -8px; padding: 0 }
-  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#uploadButton, #cameraButton, #editPhotoBtn) { flex: 1 1 0 !important; width: auto !important; min-width: 0 !important; display: flex; align-items: center; gap: 6px; white-space: normal; text-align: center; justify-content: center; line-height: 1.2; padding: 8px 6px; font-size: 11.5px }
-  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#resetPhotoBtn, #removePhotoBtn) { flex: 1 1 calc(50% - 4px) !important; width: auto !important; min-width: 0 !important; justify-content: center }
-  #editPhotoBtn[hidden], #resetPhotoBtn[hidden] { display: none !important }
-}
-
 /* ---- keyboard focus + readability ---- */
 html body :is(button, a, input, select, textarea, [tabindex], [role="switch"], [role="button"]):focus-visible { outline: 2px solid #c99400; outline-offset: 2px }
 html body.dark :is(button, a, input, select, textarea, [tabindex], [role="switch"], [role="button"]):focus-visible { outline-color: #ffd84d }
@@ -4140,15 +4078,25 @@ html body #navDrawer button:focus-visible { outline-offset: -2px }
 body.dark .footer-note { color: #aaa9ad }
 .ex-hint { font-size: 12px; line-height: 1.4 }
 .cl-row { align-items: center }
-@media (max-width: 480px) {
-  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > button svg { flex: 0 0 auto; margin: 0 }
-  #editPhotoBtn[hidden] { display: none !important }
-}
 
-/* phones: rows are Upload + Camera, then Edit, then Revert + Remove */
+/* phones: one upload-area button per row, single-line labels */
+.ps-act-break { display: none !important }
 @media (max-width: 480px) {
   .photo-actions { display: none !important }
-  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#uploadButton, #cameraButton, #resetPhotoBtn, #removePhotoBtn) { flex: 1 1 calc(50% - 4px) !important; min-width: 0 !important }
-  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > #editPhotoBtn { flex: 1 1 100% !important; width: 100% !important }
+  #dropExtrasActions, #dropzone.has-photo .drop-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; width: 100% }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > :is(#uploadButton, #cameraButton, #editPhotoBtn, #resetPhotoBtn, #removePhotoBtn) { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 10px 14px; font-size: 13px }
+  :is(#dropExtrasActions, #dropzone.has-photo .drop-actions) > button svg { flex: 0 0 auto; margin: 0 }
   #editPhotoBtn[hidden], #resetPhotoBtn[hidden] { display: none !important }
+}
+
+/* phones (<= 500px): heading and mascot side by side, no subheading */
+@media (max-width: 500px) {
+  .hero { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; gap: 10px; min-height: auto; padding: 6px 4px 12px }
+  .hero p { display: none }
+  .hero-copy { flex: 1 1 auto; min-width: 0; width: auto }
+  .hero .hero-copy h1 { font-size: clamp(22px, 6vw, 29px); line-height: 1.08; letter-spacing: -.6px; margin-bottom: 0 }
+  .mascot-scene { position: relative; right: auto; bottom: auto; flex: 0 0 auto; width: clamp(118px, 31vw, 148px); height: clamp(106px, 28vw, 132px); margin: 0 }
+  .mascot-art { width: clamp(96px, 25vw, 122px); height: clamp(100px, 26vw, 126px) }
+  .blob { width: clamp(90px, 24vw, 114px); height: clamp(90px, 24vw, 114px); right: 10px; top: 4px }
+  .blob:before { width: clamp(52px, 14vw, 68px); height: clamp(52px, 14vw, 68px); left: -26px; top: 34px }
 }
