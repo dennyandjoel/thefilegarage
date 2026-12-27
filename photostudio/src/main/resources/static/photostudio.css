@@ -4041,7 +4041,7 @@ body.dark .edit-close {
 }
 
 /* tablet: keep the main blocks at their 768px width, centred */
-@media (min-width: 768px) and (max-width: 1024px) {
+@media (min-width: 768px) and (max-width: 1150px) {
 
   .content .workspace,
   .content .photo-actions,
