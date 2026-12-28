@@ -254,7 +254,7 @@
       const uploadButton = document.getElementById('uploadButton');
       const filePreview = document.getElementById('filePreview');
       const fileName = document.getElementById('fileName');
-      /* ---- upload / camera -> api.js downscale -> studio-core.js biometric pre-flight scan ---- */
+      /* ---- upload / camera -> downscale -> studio-core.js biometric pre-flight scan ---- */
       const portalLockOverlay = document.getElementById('portalLockOverlay');
       const portalLockSub = document.getElementById('portalLockSub');
       const scannerLaser = document.getElementById('scannerLaser');
@@ -396,6 +396,7 @@
       const soText = scanningOverlay.querySelector('.so-text');
       function psShowWait() { soText.textContent = 'Please wait...'; scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden'); }
       function psHideWait() { scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden'); soText.textContent = 'Analysing...'; }
+      window.addEventListener('ps:bgstatus', e => { if (psBusy) soText.textContent = e.detail; });   /* modnet.js progress */
       function psOnScanStart() {
         psApplyLock(true, false);    /* no editing mid-scan */
         syncActionButtons();
@@ -449,7 +450,7 @@
         /* Background pill is filled by the onBackgroundCheck call that studio-core makes right after this */
       }
 
-      /* ---- cloud backdrop, manual units, name bar, export, reset/remove ---- */
+      /* ---- backdrop, manual units, name bar, export, reset/remove ---- */
       const psDownloadBtn = document.getElementById('downloadBtn');
       const psResetPhotoBtn = document.getElementById('resetPhotoBtn');
       const psRemovePhotoBtn = document.getElementById('removePhotoBtn');
@@ -636,7 +637,6 @@
       }
       function psTarget() { return psManualOn() ? psManualTarget() : psRequiredBg((psPreset || {}).bg); }
 
-      /* Clipdrop: removeBackgroundCloud() -> POST /api/remove-background, cached cutout, composite into #filePreview */
       function psApplyBackdrop(hex) {
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true) return;
         const seq = ++psBgSeq;
@@ -644,7 +644,7 @@
         psBusy = true;
         syncActionButtons();
         psShowWait();
-        StudioCore.applyClipdropOrLocalBgRemoval(hex, async ok => {
+        StudioCore.applyLocalBgRemoval(hex, async ok => {
           if (seq !== psBgSeq) return;
           if (ok) {
             /* keep "Please wait..." up until the new image can actually paint */
@@ -724,7 +724,7 @@
       nbName.addEventListener('input', psSyncStamp);
       nbDate.addEventListener('input', psSyncStamp); nbDate.addEventListener('change', psSyncStamp);
       nbPick.addEventListener('change', psSyncStamp);
-      /* Manual ON: backdrop -> Transparent (cached cutout, one Clipdrop request at most).
+      /* Manual ON: backdrop -> Transparent (cached cutout, one model run at most).
          Manual OFF: cache stays; preset -> its backdrop from cache, no preset -> original photo back. */
       manualSwitch.addEventListener('click', async () => {
         psToggleManual();
@@ -772,7 +772,7 @@
       psApplyEditedPhoto = async function (dataUrl, isOriginal) {
         if (!StudioCore.getOriginalPhotoSrc() || !dataUrl) return;
         const seq = ++psLoadSeq;
-        psResetEngineState();          /* clears the Clipdrop cutout cache + old scan results (the geometry changed) */
+        psResetEngineState();          /* clears the cutout cache + old scan results (the geometry changed) */
         psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();
         psEditedSrc = isOriginal ? null : dataUrl;
         StudioCore.setBaseImageSrc(dataUrl); psUploadedKB = StudioCore.dataUrlSizeKB(dataUrl);
@@ -816,16 +816,6 @@
       psSetIdle();
       psApplyLock(true, false);
       syncActionButtons();
-
-      const bgLimitNote = document.getElementById('bgLimitNote');
-      window.addEventListener('ps:ratelimit', e => {
-        if (!bgLimitNote || !e || !e.detail) return;
-        const { remaining, limit } = e.detail;
-        if (!Number.isFinite(remaining) || !Number.isFinite(limit)) return;
-        bgLimitNote.textContent = `${remaining} / ${limit} left today`;
-        bgLimitNote.hidden = false;
-      });
-      if (typeof fetchRateLimitStatus === 'function') fetchRateLimitStatus();
 
       const psSidebar = document.querySelector('.sidebar');
       const psPremium = document.querySelector('.premium');
@@ -910,8 +900,8 @@
         let dataUrl, finalUrl;
         try {
           dataUrl = await psReadFileAsDataUrl(file);
-          /* single resized copy (api.js): every later step works off this one image */
-          finalUrl = await downscaleDataUrlIfNeeded(dataUrl, CLIPDROP_MAX_LONG_EDGE);
+          /* single resized copy (studio-core.js): every later step works off this one image */
+          finalUrl = await downscaleDataUrlIfNeeded(dataUrl, MAX_INPUT_LONG_EDGE);
           if (seq !== psLoadSeq) return;
           psResetPreviewFit();
           await psWaitForImage(filePreview, finalUrl);
@@ -976,10 +966,7 @@
         psLayoutRunning = true; psLastCompact = compact; psLastHas = has; psLastPhone = phone;
         try {
         if (psDropPanel.classList.contains('touch-compact') !== compact) psDropPanel.classList.toggle('touch-compact', compact);   /* only on change: no observer loop */
-        if (compact) {
-          dropzone.classList.remove('show-actions');
-          if (bgLimitNote.parentElement !== psDropExtras) psDropExtras.insertBefore(bgLimitNote, psDropExtrasActions);
-        } else if (bgLimitNote.parentElement !== dropzone) dropzone.insertBefore(bgLimitNote, psDropActions);
+        if (compact) dropzone.classList.remove('show-actions');
         const host = compact && has ? psDropExtrasActions : psDropActions;
         [uploadButton, document.getElementById('cameraButton'), psEditPhotoBtn].forEach(b => { if (b.parentElement !== host) host.appendChild(b); });
         /* phones with a photo: Revert / Remove join the upload-area buttons */
@@ -1491,9 +1478,9 @@
         }
         window.replayTreat = replay;                       // type replayTreat() in the console to replay
         const go = () => (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => setTimeout(show, 700));
-        if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', go);
-        else go();
-        window.addEventListener('pageshow', e => { if (e.persisted) replay(); });
+        let noticeAccepted = false;   // the cookie card waits for the startup notice
+        window.addEventListener('ps:noticeaccepted', () => { noticeAccepted = true; go(); }, { once: true });
+        window.addEventListener('pageshow', e => { if (e.persisted && noticeAccepted) replay(); });
       })();
 
 /* ---- presets: country / category / preset cascade driven by presets.js ---- */
@@ -1914,4 +1901,44 @@
   window.psEditState = psEditState;
   window.psOpenEditModal = open;
 })();
+})();
+
+/* ---- startup notice: blocks the page until one of its two buttons is chosen ---- */
+(function () {
+  const modal = document.getElementById('noticeModal');
+  const app = document.getElementById('app');
+  const go = document.getElementById('noticeContinueBtn');
+  const leave = document.getElementById('noticeLeaveBtn');
+  if (!modal || !app || !go || !leave) return;
+
+  app.inert = true;
+
+  // Capture phase on window, so page-level shortcuts, paste and drop handlers never run.
+  function block(e) {
+    if (e.type === 'keydown') {
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        (document.activeElement === go ? leave : go).focus();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+      }
+    } else {
+      e.preventDefault();
+    }
+    e.stopImmediatePropagation();
+  }
+  const blocked = ['keydown', 'paste', 'dragenter', 'dragover', 'drop'];
+  blocked.forEach(type => window.addEventListener(type, block, true));
+
+  go.addEventListener('click', () => {
+    blocked.forEach(type => window.removeEventListener(type, block, true));
+    modal.hidden = true;
+    app.inert = false;
+    const upload = document.getElementById('uploadButton');
+    if (upload) upload.focus();
+    window.dispatchEvent(new CustomEvent('ps:noticeaccepted'));
+  });
+  leave.addEventListener('click', () => { window.location.href = 'about:blank'; });
+
+  go.focus({ preventScroll: true });
 })();

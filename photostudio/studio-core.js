@@ -1,5 +1,5 @@
 /* studio-core.js
- * UI-agnostic photo engine: local biometric scan + heuristics, Clipdrop (cloud) background
+ * UI-agnostic photo engine: local biometric scan + heuristics, local background
  * removal / compositing, and the export pipeline. It never looks up page elements by id.
  * Everything page-specific goes through an adapter registered with StudioCore.configure():
  *
@@ -18,7 +18,7 @@
  *   onExportStart() -> token, onExportEncoded({finalKB}), onExportSuccess(info), onExportEnd(token)
  *
  * Engine state below is declared as plain top-level lets so the page layer (photostudio.js,
- * photostudio.js) can keep reading/writing it. Load order: presets.js, api.js, studio-core.js.
+ * photostudio.js) can keep reading/writing it. Load order: presets.js, modnet.js, studio-core.js, photostudio.js.
  * No Active Portal Requirements (spec panel) logic lives here.
  */
 (function () {
@@ -45,9 +45,9 @@ const StudioCore = {
     restoreBaseImage(src) {
         baseImageSrc = src || null;
     },
-    cancelPendingBackdrop() { clipdropRequestSeq++; },
+    cancelPendingBackdrop() { bgRequestSeq++; },
     resetEngineState() {
-        clearClipdropCutoutCache();
+        clearCutoutCache();
         lastHeadTiltDeg = null;
         lastFaceDetectedResult = null;
         lastFaceLandmarks = null;
@@ -65,7 +65,9 @@ const StudioCore = {
     analyzeImageBackground: (...args) => analyzeImageBackground(...args),
     triggerBiometricScan: (...args) => triggerBiometricScan(...args),
     loadImageAsync: (...args) => loadImageAsync(...args),
-    applyClipdropOrLocalBgRemoval: (...args) => applyClipdropOrLocalBgRemoval(...args),
+    get MAX_INPUT_LONG_EDGE() { return MAX_INPUT_LONG_EDGE; },
+    downscaleDataUrlIfNeeded: (...args) => downscaleDataUrlIfNeeded(...args),
+    applyLocalBgRemoval: (...args) => applyLocalBgRemoval(...args),
     dataUrlSizeKB: (...args) => dataUrlSizeKB(...args),
     quantizeCanvasForPng: (...args) => quantizeCanvasForPng(...args),
     canvasToBlobAsync: (...args) => canvasToBlobAsync(...args),
@@ -75,12 +77,12 @@ const StudioCore = {
 
 // ---- engine state ----
 
-// Caches the transparent PNG Clipdrop returns for the CURRENT originalPhotoSrc, so that
+// Caches the transparent cutout the background-removal model returns for the CURRENT originalPhotoSrc, so that
 // switching the Custom Sizing background color only recomposites locally instead of
-// calling Clipdrop again. Invalidated whenever a new photo is uploaded or Reset runs.
-let clipdropCutoutImg = null;
+// running the model again. Invalidated whenever a new photo is uploaded or Reset runs.
+let cutoutImg = null;
 
-let clipdropCutoutForSrc = null;
+let cutoutForSrc = null;
 
 let originalPhotoSrc = null; // Untouched upload data URL, preserved so bg color can be re-applied/changed
 
@@ -95,13 +97,13 @@ let baseImageSrc = null; // Current best-quality image (post bg-replacement if a
 
 let lastFaceBox = null; // Approximate detected face bounding box in normalized [0,1] coords, used to size the crop guide reflection of real content
 
-let clipdropRequestSeq = 0;
+let bgRequestSeq = 0;
 
-function clearClipdropCutoutCache() {
-    clipdropCutoutImg = null;
-    clipdropCutoutForSrc = null;
-    // Invalidate any older applyClipdropOrLocalBgRemoval continuation.
-    clipdropRequestSeq++;
+function clearCutoutCache() {
+    cutoutImg = null;
+    cutoutForSrc = null;
+    // Invalidate any older applyLocalBgRemoval continuation.
+    bgRequestSeq++;
 }
 
 
@@ -115,21 +117,32 @@ const MEDIAPIPE_WASM_ROOT = "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-visio
 
 const FACE_LANDMARKER_MODEL_URL = "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task";
 
-// Downloads a model URL through the Cache Storage API (so re-visits and offline runs
-// reuse the local copy instead of re-downloading) and returns an ArrayBuffer/Response.
+// Downloads a URL through the Cache Storage API (so re-visits and offline runs reuse the local
+// copy instead of re-downloading) and returns a Response. Only successful responses are used.
 async function fetchModelCached(url) {
     if ("caches" in window) {
         try {
             const cache = await caches.open(AI_MODEL_CACHE_NAME);
             let hit = await cache.match(url);
             if (!hit) {
-                await cache.add(url);
+                await cache.add(url); // rejects on non-2xx, so error pages are never stored
                 hit = await cache.match(url);
             }
             if (hit) return hit;
         } catch (_) { /* fall through to a direct (uncached) fetch below */ }
     }
-    return fetch(url);
+    const res = await fetch(url);
+    if (!res.ok) throw new Error(`HTTP ${res.status} for ${url}`);
+    return res;
+}
+
+// Drops the cached model after a failed start, so a damaged copy is downloaded again.
+async function evictCachedModel() {
+    if (!("caches" in window)) return;
+    try {
+        const cache = await caches.open(AI_MODEL_CACHE_NAME);
+        await cache.delete(FACE_LANDMARKER_MODEL_URL);
+    } catch (_) { /* nothing to clean */ }
 }
 
 let taskVisionModule = null;
@@ -147,59 +160,36 @@ let faceLandmarkerReady = null;
 
 let faceLandmarkerModel = null;
 
-// True when this browser can create a WebGL context at all (probed on a throw-away canvas).
-function isWebGLAvailable() {
-    try {
-        const probe = document.createElement("canvas");
-        return !!(probe.getContext("webgl2") || probe.getContext("webgl"));
-    } catch (_) { return false; }
-}
+let faceLandmarkerError = null; // Why the last initialisation failed, for the console
 
-let faceLandmarkerKit = null; // { FaceLandmarker, FilesetResolver, modelBytes } kept for CPU re-initialisation
-
-// Builds a landmarker on the given resolver. The model bytes are copied per call (slice) so a failed
-// attempt can never leave a detached / consumed buffer behind for the retry.
-function createFaceLandmarkerWith(resolver, delegate) {
-    const { FaceLandmarker, modelBytes } = faceLandmarkerKit;
-    return FaceLandmarker.createFromOptions(resolver, {
-        baseOptions: { modelAssetBuffer: modelBytes.slice(), delegate },
-        ...(delegate === "GPU" ? { canvas: document.createElement("canvas") } : {}),   // explicit GL canvas for the GPU delegate only
-        runningMode: "IMAGE",
-        numFaces: 1,
-        outputFaceBlendshapes: false,
-        outputFacialTransformationMatrixes: true
-    });
-}
-
-// Fresh FilesetResolver + CPU delegate; replaces the shared model so later scans use it too.
-async function rebuildFaceLandmarkerCPU() {
-    const resolver = await faceLandmarkerKit.FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-    faceLandmarkerModel = await createFaceLandmarkerWith(resolver, "CPU");
-    faceLandmarkerReady = Promise.resolve(faceLandmarkerModel);
-    return faceLandmarkerModel;
-}
-
+// CPU delegate only: GPU drivers and offscreen WebGL canvases can return empty results without
+// throwing, and one still photo at <=640px does not need GPU speed.
 function initialiseFaceLandmarker() {
     if (faceLandmarkerReady) return faceLandmarkerReady;
     faceLandmarkerReady = (async () => {
+        const probe = document.createElement("canvas");
+        if (!probe.getContext("webgl2") && !probe.getContext("webgl")) throw new Error("WebGL not available");
         const { FaceLandmarker, FilesetResolver } = await loadTasksVisionModule();
         const modelBytes = new Uint8Array(await (await fetchModelCached(FACE_LANDMARKER_MODEL_URL)).arrayBuffer());
-        faceLandmarkerKit = { FaceLandmarker, FilesetResolver, modelBytes };
-        const filesetResolver = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-        if (!isWebGLAvailable()) {
-            // No WebGL at all: never attempt "GPU", so a failed GPU init cannot poison the WASM GL state.
-            faceLandmarkerModel = await createFaceLandmarkerWith(filesetResolver, "CPU");
-            return faceLandmarkerModel;
-        }
-        try {
-            faceLandmarkerModel = await createFaceLandmarkerWith(filesetResolver, "GPU");
-        } catch (gpuErr) {
-            console.warn("Face landmarker GPU delegate unavailable, retrying on CPU:", gpuErr && gpuErr.message ? gpuErr.message.split("\n")[0] : gpuErr);
-            const freshResolver = await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT);
-            faceLandmarkerModel = await createFaceLandmarkerWith(freshResolver, "CPU");
-        }
+        faceLandmarkerModel = await FaceLandmarker.createFromOptions(await FilesetResolver.forVisionTasks(MEDIAPIPE_WASM_ROOT), {
+            baseOptions: { modelAssetBuffer: modelBytes, delegate: "CPU" },
+            runningMode: "IMAGE",
+            numFaces: 1,
+            minFaceDetectionConfidence: 0.25,
+            minFacePresenceConfidence: 0.25,
+            minTrackingConfidence: 0.25,
+            outputFaceBlendshapes: false,
+            outputFacialTransformationMatrixes: true
+        });
+        console.info("[FaceMesh] model ready");
         return faceLandmarkerModel;
-    })().catch((err) => { console.warn("Face landmarker unavailable, falling back to heuristic:", err); return null; });
+    })().catch(async (err) => {
+        console.warn("Face landmarker unavailable, falling back to heuristic:", err);
+        faceLandmarkerError = String((err && err.message) || err);
+        await evictCachedModel();
+        faceLandmarkerReady = null; // let the next upload retry
+        return null;
+    });
     return faceLandmarkerReady;
 }
 
@@ -233,6 +223,81 @@ function rotationMatrixToEulerDegrees(m) {
     return { pitch: toDeg(pitch), yaw: toDeg(yaw), roll: toDeg(roll) };
 }
 
+const DETECT_MAX = 640;
+
+// Detection passes, tried in order. Crop values are fractions of the original photo.
+const DETECT_PASSES = [
+    { name: "full frame", x: 0, y: 0, w: 1, h: 1, pad: 0 },
+    { name: "padded frame (close-up)", x: 0, y: 0, w: 1, h: 1, pad: 0.50 },
+    { name: "upper-center crop (small face)", x: 0.15, y: 0, w: 0.70, h: 0.70, pad: 0.10, upscale: true }
+];
+
+// Draws the pass region onto a clean offscreen canvas with a neutral gray margin.
+// The whole canvas is capped at DETECT_MAX.
+function buildDetectionCanvas(img, pass) {
+    const sx = img.naturalWidth * pass.x, sy = img.naturalHeight * pass.y;
+    const sw = img.naturalWidth * pass.w, sh = img.naturalHeight * pass.h;
+    const fit = DETECT_MAX / (Math.max(sw, sh) * (1 + 2 * pass.pad));
+    const k = pass.upscale ? fit : Math.min(1, fit);
+    const iw = Math.max(1, Math.round(sw * k)), ih = Math.max(1, Math.round(sh * k));
+    const px = Math.round(iw * pass.pad), py = Math.round(ih * pass.pad);
+    const canvas = document.createElement("canvas");
+    canvas.width = iw + 2 * px;
+    canvas.height = ih + 2 * py;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.fillStyle = "#808080";
+    ctx.fillRect(0, 0, canvas.width, canvas.height);
+    ctx.drawImage(img, sx, sy, sw, sh, px, py, iw, ih);
+    return { canvas, ctx, iw, ih, px, py };
+}
+
+// Sanity check on a mesh, measured in the frame the model saw (width/height in pixels, so
+// distances and angles are not skewed by the aspect ratio).
+function isValidFaceLandmarks(landmarks, width, height) {
+    const core = [33, 263, 1, 13, 14, 152, 10];
+    if (!landmarks || core.some((i) => !landmarks[i] || !Number.isFinite(landmarks[i].x) || !Number.isFinite(landmarks[i].y))) return false;
+    const at = (i) => ({ x: landmarks[i].x * width, y: landmarks[i].y * height });
+    const left = at(33), right = at(263);
+    const eyeDist = Math.hypot(right.x - left.x, right.y - left.y);
+    if (eyeDist < 0.025 * width) return false;
+    const xs = landmarks.map((p) => p.x), ys = landmarks.map((p) => p.y);
+    if (Math.max(...xs) - Math.min(...xs) < 0.05 || Math.max(...ys) - Math.min(...ys) < 0.05) return false;
+    // Upright enough: the left eye is still on the left.
+    if (right.x - left.x <= 0) return false;
+    // "down" is perpendicular to the eye line; depth() is the distance below the eyes.
+    const down = { x: -(right.y - left.y) / eyeDist, y: (right.x - left.x) / eyeDist };
+    const mid = { x: (left.x + right.x) / 2, y: (left.y + right.y) / 2 };
+    const depth = (i) => (at(i).x - mid.x) * down.x + (at(i).y - mid.y) * down.y;
+    const forehead = depth(10), nose = depth(1), mouth = (depth(13) + depth(14)) / 2, chin = depth(152);
+    return forehead < 0 && nose > 0 && chin > mouth;
+}
+
+// Landmarks are returned in the ORIGINAL image's normalized coordinates
+// (they can fall slightly outside [0,1] if the face is cut off).
+function detectOnFrames(model, img) {
+    for (const pass of DETECT_PASSES) {
+        const f = buildDetectionCanvas(img, pass);
+        const result = model.detect(f.ctx.getImageData(0, 0, f.canvas.width, f.canvas.height));
+        const found = result?.faceLandmarks?.[0];
+        if (!found || !found.length) {
+            console.info(`[FaceMesh] no face in ${pass.name}`);
+            continue;
+        }
+        if (!isValidFaceLandmarks(found, f.canvas.width, f.canvas.height)) {
+            console.info(`[FaceMesh] rejected implausible face geometry in ${pass.name}`);
+            continue;
+        }
+        const landmarks = found.map((p) => ({
+            x: pass.x + (p.x * f.canvas.width - f.px) / f.iw * pass.w,
+            y: pass.y + (p.y * f.canvas.height - f.py) / f.ih * pass.h,
+            z: p.z * f.canvas.width / f.iw * pass.w
+        }));
+        console.info("[FaceMesh] detected via", pass.name);
+        return { landmarks, matrix: result.facialTransformationMatrixes?.[0]?.data };
+    }
+    return null;
+}
+
 // Returns 'detected', 'none' (the model ran and found no face) or 'unavailable' (it could not run).
 async function detectFaceMeshLandmarks() {
     const img = StudioCore.image();
@@ -240,63 +305,45 @@ async function detectFaceMeshLandmarks() {
     lastFaceBox = null;
     lastFaceLandmarks = null;
     lastHeadPose = null;
-    if (!model || !img.complete || !img.naturalWidth) return 'unavailable';
-    let result, source = null;
+    const unavailable = (reason) => {
+        console.warn(`[FaceMesh] 'unavailable': ${reason}`);
+        return 'unavailable';
+    };
+    if (!model) return unavailable(`model failed to initialise (${faceLandmarkerError || "unknown error"})`);
+    if (!img.complete || !img.naturalWidth) return unavailable("image not loaded");
+
+    // Let the browser paint (laser/status badge) before the heavy, synchronous inference.
+    await new Promise((resolve) => setTimeout(resolve, 0));
+
+    let found;
     try {
-        // Let the browser paint (laser/status badge) before the heavy, synchronous inference.
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        // Face Landmarker resizes internally to ~256px, so feeding a multi-megapixel photo only
-        // burns main-thread time on texture upload/copy. Downscale first; landmarks are
-        // normalized [0,1] and head pose is resolution-independent, so results are unchanged.
-        const DETECT_MAX = 640;
-        const longSide = Math.max(img.naturalWidth, img.naturalHeight);
-        source = img;
-        if (longSide > DETECT_MAX) {
-            const k = DETECT_MAX / longSide;
-            const c = document.createElement("canvas");
-            c.width = Math.max(1, Math.round(img.naturalWidth * k));
-            c.height = Math.max(1, Math.round(img.naturalHeight * k));
-            c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
-            source = c;
-        }
-        result = model.detect(source);
+        found = detectOnFrames(model, img);
     } catch (err) {
-        const msg = String((err && err.message) || err);
-        if (!source || !/activeTexture|webgl|gl context|texture/i.test(msg)) {
-            console.warn("Face landmark detection failed:", err);
-            return 'unavailable';
-        }
-        // WebGL / texture-bind failure: rebuild on CPU with a fresh resolver and feed raw ImageData (no texture bind).
-        try {
-            console.warn("Face landmarker hit a WebGL error, retrying on CPU with ImageData:", msg.split("\n")[0]);
-            const cpuModel = await rebuildFaceLandmarkerCPU();
-            const c = document.createElement("canvas");
-            c.width = source.naturalWidth || source.width;
-            c.height = source.naturalHeight || source.height;
-            const ctx = c.getContext("2d", { willReadFrequently: true });
-            ctx.drawImage(source, 0, 0, c.width, c.height);
-            result = cpuModel.detect(ctx.getImageData(0, 0, c.width, c.height));
-        } catch (err2) {
-            console.warn("Face landmark detection failed:", err2);
-            return 'unavailable';
-        }
+        faceLandmarkerReady = null; // rebuild on the next scan
+        return unavailable(`detection threw: ${(err && err.message) || err}`);
     }
-    const landmarks = result?.faceLandmarks?.[0];
-    if (!landmarks || !landmarks.length) return 'none';
-    lastFaceLandmarks = landmarks; // array of {x,y,z} normalized [0,1] — same shape the rest of the app already expects
-    const matrix = result?.facialTransformationMatrixes?.[0]?.data;
-    if (matrix) lastHeadPose = rotationMatrixToEulerDegrees(matrix);
+    if (!found) {
+        console.warn("[FaceMesh] 'none': model ran, no valid face in any of the 3 passes (min confidence 0.25).");
+        return 'none';
+    }
+    lastFaceLandmarks = found.landmarks; // {x,y,z} normalized to the original image
+    if (found.matrix) lastHeadPose = rotationMatrixToEulerDegrees(found.matrix);
     const xs = lastFaceLandmarks.map(p => p.x), ys = lastFaceLandmarks.map(p => p.y);
-    lastFaceBox = { minX: Math.min(...xs), maxX: Math.max(...xs), minY: Math.min(...ys), maxY: Math.max(...ys) };
+    const clamp = (v) => Math.max(0, Math.min(1, v));
+    lastFaceBox = { minX: clamp(Math.min(...xs)), maxX: clamp(Math.max(...xs)), minY: clamp(Math.min(...ys)), maxY: clamp(Math.max(...ys)) };
     return 'detected';
 }
 
 // Shared skin-tone pixel test - was duplicated (and could drift out of sync) between
 // runFaceHeuristicDetection() and computeHeadTilt(). One definition now, used by both.
 function isSkinPixel(r, g, b) {
-    return r > 90 && g > 40 && b > 20 &&
-        (Math.max(r, g, b) - Math.min(r, g, b) > 15) &&
-        Math.abs(r - g) > 14 && r > g && r > b;
+    // YCbCr: chroma is largely independent of how light or dark the skin is.
+    const y = 0.299 * r + 0.587 * g + 0.114 * b;
+    const cb = 128 - 0.168736 * r - 0.331264 * g + 0.5 * b;
+    const cr = 128 + 0.5 * r - 0.418688 * g - 0.081312 * b;
+    // Pure gray/white sits at cb = cr = 128, inside these ranges, so also require some colour.
+    return Math.max(r, g, b) - Math.min(r, g, b) >= 15 &&
+        y > 30 && cb >= 77 && cb <= 128 && cr >= 131 && cr <= 176;
 }
 
 // Largest 8-connected group of true cells in a size x size grid, as a list of {x, y}.
@@ -322,11 +369,90 @@ function largestCluster(cells, size) {
     return best;
 }
 
+// The upper half of a face holds dark detail (eyes, brows) and lighter skin. A flat block of
+// skin-like colour has no dark detail.
+function hasUpperFaceContrast(data, grid, cluster, minX, maxX, minY, maxY) {
+    const lumaAt = (x, y) => {
+        const i = (y * grid + x) * 4;
+        return 0.299 * data[i] + 0.587 * data[i + 1] + 0.114 * data[i + 2];
+    };
+    const skinMean = cluster.reduce((sum, c) => sum + lumaAt(c.x, c.y), 0) / cluster.length;
+    let total = 0, dark = 0, light = 0;
+    for (let y = minY; y <= minY + Math.floor((maxY - minY) / 2); y++) {
+        for (let x = minX; x <= maxX; x++) {
+            const luma = lumaAt(x, y);
+            total++;
+            if (luma < skinMean * 0.75) dark++;
+            if (luma > skinMean * 0.9) light++;
+        }
+    }
+    return dark / total >= 0.01 && light / total >= 0.15;
+}
+
+// ---- CPU face detector: used when MediaPipe cannot run (it needs WebGL) ----
+
+const FACE_API_ROOT = "https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.15";
+let cpuDetectorReady = null;
+
+function initialiseCpuDetector() {
+    if (cpuDetectorReady) return cpuDetectorReady;
+    cpuDetectorReady = (async () => {
+        if (!window.faceapi) {
+            await new Promise((resolve, reject) => {
+                const script = document.createElement("script");
+                script.src = `${FACE_API_ROOT}/dist/face-api.js`;
+                script.onload = resolve;
+                script.onerror = () => reject(new Error("face-api script failed to load"));
+                document.head.appendChild(script);
+            });
+        }
+        const api = window.faceapi;
+        await api.tf.setBackend("cpu");
+        await api.tf.ready();
+        await api.nets.tinyFaceDetector.loadFromUri(`${FACE_API_ROOT}/model`);
+        return api;
+    })().catch((err) => {
+        console.warn("[FaceCPU] unavailable:", err);
+        cpuDetectorReady = null; // retry on next scan
+        return null;
+    });
+    return cpuDetectorReady;
+}
+
+// Returns 'detected', 'none' or 'unavailable'. Sets lastFaceBox only (no landmarks).
+async function detectFaceOnCpu(img) {
+    const api = await initialiseCpuDetector();
+    if (!api) return 'unavailable';
+    try {
+        const options = new api.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.4 });
+        const clamp = (v) => Math.max(0, Math.min(1, v));
+        for (const pass of DETECT_PASSES) {
+            const f = buildDetectionCanvas(img, pass);
+            const hit = await api.detectSingleFace(f.canvas, options);
+            if (!hit) continue;
+            const { x, y, width, height } = hit.box;
+            const toX = (v) => clamp(pass.x + (v - f.px) / f.iw * pass.w);
+            const toY = (v) => clamp(pass.y + (v - f.py) / f.ih * pass.h);
+            lastFaceBox = { minX: toX(x), maxX: toX(x + width), minY: toY(y), maxY: toY(y + height) };
+            console.info("[FaceCPU] detected via", pass.name);
+            return 'detected';
+        }
+        return 'none';
+    } catch (err) {
+        console.warn("[FaceCPU] detection threw:", err);
+        return 'unavailable';
+    }
+}
+
 async function runFaceHeuristicDetection() {
     const img = StudioCore.image();
     const meshStatus = await detectFaceMeshLandmarks();
     if (meshStatus === 'detected') return true;
     if (meshStatus === 'none') return false; // the model checked the image: no skin-colour second guess
+    if (img.complete && img.naturalWidth) {
+        const cpuStatus = await detectFaceOnCpu(img);
+        if (cpuStatus !== 'unavailable') return cpuStatus === 'detected';
+    }
     return new Promise((resolve) => {
         if (!img.complete || img.naturalWidth === 0) {
             lastFaceBox = null;
@@ -334,7 +460,7 @@ async function runFaceHeuristicDetection() {
             return;
         }
         try {
-            const GRID = 24; // sample on a GRID x GRID cell grid so we can locate the face, not just count it
+            const GRID = 48; // sample on a GRID x GRID cell grid so we can locate the face, not just count it
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
             canvas.width = GRID;
@@ -351,7 +477,7 @@ async function runFaceHeuristicDetection() {
             const coverage = cluster.length / (GRID * GRID);
             let passed = false;
 
-            if (cluster.length >= 6 && coverage > 0.05 && coverage < 0.65) {
+            if (cluster.length >= 10 && coverage > 0.02 && coverage < 0.70) {
                 const xs = cluster.map(c => c.x), ys = cluster.map(c => c.y);
                 const minX = Math.min(...xs), maxX = Math.max(...xs), minY = Math.min(...ys), maxY = Math.max(...ys);
                 const boxW = maxX - minX + 1, boxH = maxY - minY + 1;
@@ -368,8 +494,9 @@ async function runFaceHeuristicDetection() {
                 const mean = luma.reduce((sum, v) => sum + v, 0) / luma.length;
                 const deviation = luma.reduce((sum, v) => sum + Math.abs(v - mean), 0) / luma.length;
 
-                passed = boxW >= 3 && boxH >= 3 && aspect >= 0.45 && aspect <= 1.7 &&
-                    cluster.length / (boxW * boxH) >= 0.35 && deviation > 8;
+                passed = boxW >= 3 && boxH >= 3 && aspect >= 0.40 && aspect <= 1.65 &&
+                    cluster.length / (boxW * boxH) >= 0.35 && deviation > 8 &&
+                    hasUpperFaceContrast(data, GRID, cluster, minX, maxX, minY, maxY);
                 if (passed) {
                     lastFaceBox = { minX: minX / GRID, maxX: (maxX + 1) / GRID, minY: minY / GRID, maxY: (maxY + 1) / GRID };
                 }
@@ -458,6 +585,61 @@ function colorDistance(rgbA, rgbB) {
     );
 }
 
+// Pixels of the current photo, aspect preserved, long side capped, for landmark-based checks.
+function samplePhoto(img, maxSide) {
+    const k = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+    const w = Math.max(1, Math.round(img.naturalWidth * k)), h = Math.max(1, Math.round(img.naturalHeight * k));
+    const canvas = document.createElement("canvas");
+    canvas.width = w;
+    canvas.height = h;
+    const ctx = canvas.getContext("2d", { willReadFrequently: true });
+    ctx.drawImage(img, 0, 0, w, h);
+    return { data: ctx.getImageData(0, 0, w, h).data, w, h };
+}
+
+const EYE_LANDMARKS = [
+    [33, 133, 159, 145, 158, 153, 160, 144],
+    [362, 263, 386, 374, 385, 380, 387, 373]
+];
+
+// Share of blown-out, high-contrast pixels in the worse of the two eye regions.
+function eyeGlareRatio(img, landmarks) {
+    const { data, w, h } = samplePhoto(img, 640);
+    let worst = null;
+    for (const ids of EYE_LANDMARKS) {
+        const xs = ids.map((i) => landmarks[i].x * w), ys = ids.map((i) => landmarks[i].y * h);
+        const eyeW = Math.max(...xs) - Math.min(...xs);
+        const x0 = Math.max(0, Math.floor(Math.min(...xs) - eyeW * 0.20));
+        const x1 = Math.min(w, Math.ceil(Math.max(...xs) + eyeW * 0.20));
+        const y0 = Math.max(0, Math.floor(Math.min(...ys) - eyeW * 0.20));
+        const y1 = Math.min(h, Math.ceil(Math.max(...ys) + eyeW * 0.20));
+        const luma = [], white = [];
+        for (let y = y0; y < y1; y++) {
+            for (let x = x0; x < x1; x++) {
+                const i = (y * w + x) * 4;
+                const r = data[i], g = data[i + 1], b = data[i + 2];
+                const l = 0.299 * r + 0.587 * g + 0.114 * b;
+                luma.push(l);
+                if (Math.min(r, g, b) > 235) white.push(l);
+            }
+        }
+        if (!luma.length) continue;
+        const dark = luma.slice().sort((a, b) => a - b)[Math.floor(luma.length * 0.10)];
+        // Specular = near-white AND far brighter than the darkest detail nearby. A region that is
+        // almost entirely white counts regardless, since no dark detail is left to compare with.
+        const share = white.length / luma.length;
+        const ratio = share > 0.75 ? share : white.filter((l) => l - dark > 60).length / luma.length;
+        worst = worst === null ? ratio : Math.max(worst, ratio);
+    }
+    return worst;
+}
+
+function glareVerdict(ratio, failAbove, warnAbove) {
+    if (ratio > failAbove) return { status: "fail", label: "Glare Over Eyes" };
+    if (ratio > warnAbove) return { status: "warn", label: "Possible Glare" };
+    return { status: "pass", label: "No Glare Detected" };
+}
+
 // Glasses / Reflection Glare — samples the eye-socket band of the detected face box and
 // looks for a cluster of near-white "blown out" pixels, the signature of a specular
 // reflection off eyeglass lenses under flash/overhead light.
@@ -465,6 +647,11 @@ function analyzeGlassesGlare() {
     const img = StudioCore.image();
     if (!lastFaceBox || !img.complete || !img.naturalWidth) return { status: "unknown", label: "Unable To Verify" };
     try {
+        if (lastFaceLandmarks) {
+            const ratio = eyeGlareRatio(img, lastFaceLandmarks);
+            if (ratio === null) return { status: "unknown", label: "Unable To Verify" };
+            return glareVerdict(ratio, 0.22, 0.11);
+        }
         const SAMPLE = 64;
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = SAMPLE;
@@ -487,13 +674,52 @@ function analyzeGlassesGlare() {
             }
         }
         if (!total) return { status: "unknown", label: "Unable To Verify" };
-        const glareRatio = glare / total;
-        if (glareRatio > 0.18) return { status: "fail", label: "Glare Over Eyes" };
-        if (glareRatio > 0.08) return { status: "warn", label: "Possible Glare" };
-        return { status: "pass", label: "No Glare Detected" };
+        return glareVerdict(glare / total, 0.18, 0.08);
     } catch (err) {
         return { status: "unknown", label: "Unable To Verify" };
     }
+}
+
+// Inner face: outer eye corners, cheeks, mouth corners, lower lip.
+const INNER_FACE_POLYGON = [33, 263, 280, 291, 17, 61, 50];
+
+// Eyes, nose tip and mouth corners: these must lie inside the photo.
+const CORE_LANDMARKS = [33, 133, 362, 263, 1, 61, 291];
+
+function pointInPolygon(x, y, poly) {
+    let inside = false;
+    for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+        const a = poly[i], b = poly[j];
+        if ((a.y > y) !== (b.y > y) && x < (b.x - a.x) * (y - a.y) / (b.y - a.y) + a.x) inside = !inside;
+    }
+    return inside;
+}
+
+// The mesh is predicted even for hidden features, so landmarks alone cannot prove the face is
+// uncovered: also check that the inner face pixels look like skin.
+function analyzeBlockageFromLandmarks(img, landmarks) {
+    if (CORE_LANDMARKS.some((i) => landmarks[i].x < 0 || landmarks[i].x > 1 || landmarks[i].y < 0 || landmarks[i].y > 1)) {
+        return { status: "fail", label: "Face Obstructed" };
+    }
+    const { data, w, h } = samplePhoto(img, 320);
+    const poly = INNER_FACE_POLYGON.map((i) => ({ x: landmarks[i].x * w, y: landmarks[i].y * h }));
+    let total = 0, skin = 0, chroma = 0;
+    for (let y = 0; y < h; y++) {
+        for (let x = 0; x < w; x++) {
+            if (!pointInPolygon(x + 0.5, y + 0.5, poly)) continue;
+            const i = (y * w + x) * 4;
+            const r = data[i], g = data[i + 1], b = data[i + 2];
+            total++;
+            chroma += Math.max(r, g, b) - Math.min(r, g, b);
+            if (isSkinPixel(r, g, b)) skin++;
+        }
+    }
+    // Too few pixels, or a black-and-white photo: a colour test cannot judge it.
+    if (total < 50 || chroma / total < 6) return { status: "unknown", label: "Unable To Verify" };
+    const skinRatio = skin / total;
+    if (skinRatio < 0.15) return { status: "fail", label: "Face Obstructed" };
+    if (skinRatio < 0.28) return { status: "warn", label: "Partial Obstruction" };
+    return { status: "pass", label: "Face Fully Visible" };
 }
 
 // Severe Blockage — checks how much of the expected face region is actually skin-toned.
@@ -503,6 +729,7 @@ function analyzeFaceBlockage() {
     const img = StudioCore.image();
     if (!lastFaceBox || !img.complete || !img.naturalWidth) return { status: "unknown", label: "Unable To Verify" };
     try {
+        if (lastFaceLandmarks) return analyzeBlockageFromLandmarks(img, lastFaceLandmarks);
         const SAMPLE = 48;
         const canvas = document.createElement("canvas");
         canvas.width = canvas.height = SAMPLE;
@@ -756,7 +983,32 @@ function triggerBiometricScan() {
 
 
 
-// ---- cloud background removal (Clipdrop via api.js) ----
+// ---- local background removal ----
+
+// Longest edge allowed for an input photo; larger uploads are resized once, up front.
+const MAX_INPUT_LONG_EDGE = 4096;
+
+function downscaleDataUrlIfNeeded(imageDataUrl, maxLongEdge) {
+    return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => {
+            const longEdge = Math.max(img.width, img.height);
+            if (longEdge <= maxLongEdge) {
+                resolve(imageDataUrl); // already small enough, skip re-encoding
+                return;
+            }
+            const scale = maxLongEdge / longEdge;
+            const canvas = document.createElement("canvas");
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext("2d");
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL("image/jpeg", 0.92));
+        };
+        img.onerror = () => resolve(imageDataUrl); // fall back to original on decode failure
+        img.src = imageDataUrl;
+    });
+}
 
 // Small promise wrapper so async steps can be chained with
 // async/await instead of nested callbacks.
@@ -770,37 +1022,37 @@ function loadImageAsync(src) {
     });
 }
 
-async function applyClipdropOrLocalBgRemoval(targetHex, onDone, sourceOverride) {
+async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
     const img = StudioCore.image();
     const sourceSrc = sourceOverride || originalPhotoSrc || (img && img.src);
     if (!sourceSrc) {
         if (onDone) onDone(false);
         return;
     }
-    const requestId = ++clipdropRequestSeq;
+    const requestId = ++bgRequestSeq;
 
     try {
-        let cutoutImg;
-        if (clipdropCutoutImg && clipdropCutoutForSrc === sourceSrc) {
-            // Reuse the cached transparent subject — no Clipdrop call for a color-only change.
-            cutoutImg = clipdropCutoutImg;
-            console.info("[Clipdrop] local background-color composite; reused cached cutout");
+        let subjectImg;
+        if (cutoutImg && cutoutForSrc === sourceSrc) {
+            // Reuse the cached transparent subject — no model run for a color-only change.
+            subjectImg = cutoutImg;
+            console.info("[BgRemoval] local background-color composite; reused cached cutout");
         } else {
-            // ── Clipdrop path ─────────────────────────────────────────────────────
-            const cutoutObjectUrl = await removeBackgroundCloud(sourceSrc);
-            if (requestId !== clipdropRequestSeq) {
-                console.info("[Clipdrop] ignored stale result", { requestId, currentRequestId: clipdropRequestSeq });
+            // Run the local model
+            const cutoutObjectUrl = await removeBackgroundLocal(sourceSrc);
+            if (requestId !== bgRequestSeq) {
+                console.info("[BgRemoval] ignored stale result", { requestId, currentRequestId: bgRequestSeq });
                 URL.revokeObjectURL(cutoutObjectUrl);
                 return;
             }
-            cutoutImg = await loadImageAsync(cutoutObjectUrl);
+            subjectImg = await loadImageAsync(cutoutObjectUrl);
             URL.revokeObjectURL(cutoutObjectUrl);
-            clipdropCutoutImg = cutoutImg;
-            clipdropCutoutForSrc = sourceSrc;
+            cutoutImg = subjectImg;
+            cutoutForSrc = sourceSrc;
         }
 
-        const w = cutoutImg.naturalWidth || cutoutImg.width;
-        const h = cutoutImg.naturalHeight || cutoutImg.height;
+        const w = subjectImg.naturalWidth || subjectImg.width;
+        const h = subjectImg.naturalHeight || subjectImg.height;
         const canvas = document.createElement("canvas");
         canvas.width = w;
         canvas.height = h;
@@ -812,7 +1064,7 @@ async function applyClipdropOrLocalBgRemoval(targetHex, onDone, sourceOverride) 
             ctx.fillStyle = targetHex;
             ctx.fillRect(0, 0, w, h);
         }
-        ctx.drawImage(cutoutImg, 0, 0, w, h);
+        ctx.drawImage(subjectImg, 0, 0, w, h);
 
         img.src = canvas.toDataURL("image/png");
         baseImageSrc = img.src;
@@ -821,24 +1073,10 @@ async function applyClipdropOrLocalBgRemoval(targetHex, onDone, sourceOverride) 
         return;
 
     } catch (err) {
-        if (requestId !== clipdropRequestSeq) return; // superseded by a newer request
+        if (requestId !== bgRequestSeq) return; // superseded by a newer request
 
-        let message = "Background removal is temporarily unavailable. The original image has been kept.";
-        if (err instanceof ApiError) {
-            if (err.kind === "missing_key") {
-                message = "Background removal is not configured on the server yet.";
-            } else if (err.kind === "rate_limited") {
-                message = "Background removal hit a rate limit — please try again tomorrow.";
-            } else if (err.kind === "network" || err.kind === "timeout") {
-                message = err.message || "Could not reach the server for background removal. Check your connection and try again.";
-            } else {
-                message = ((err.kind === "upstream_error" || err.kind === "invalid_request") && err.message) ||
-                    "The original image has been kept.";
-            }
-            console.warn(`[Clipdrop] ${err.kind}: ${err.message}`);
-        } else {
-            console.warn("[Clipdrop] Unexpected error:", err);
-        }
+        const message = (err && err.message) || "The original image has been kept.";
+        console.warn("[BgRemoval]", err);
         StudioCore.notify("error", { title: "Background Removal Failed:", message });
         if (onDone) onDone(false);
     }
@@ -1267,6 +1505,10 @@ async function runProcessImage() {
         if (hooks.onExportEnd) hooks.onExportEnd(exportToken);
     }
 }
+
+// photostudio.js calls these two directly.
+window.MAX_INPUT_LONG_EDGE = MAX_INPUT_LONG_EDGE;
+window.downscaleDataUrlIfNeeded = downscaleDataUrlIfNeeded;
 
 Object.defineProperty(window, "StudioCore", {
     value: Object.freeze(StudioCore),

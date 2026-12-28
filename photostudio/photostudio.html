@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap"
       rel="stylesheet">
-    <link rel="stylesheet" href="photostudio.css?v=8">
+    <link rel="stylesheet" href="photostudio.css?v=9">
   </head>
 
   <body>
@@ -28,7 +28,7 @@
         document.body.classList.toggle('dark', isDark);
       })();
     </script>
-    <div class="app" id="app">
+    <div class="app" id="app" inert>
       <aside class="sidebar">
         <div class="brand">
           <span class="brand-mark"><svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -282,7 +282,6 @@
                 <p id="dropSub">or click to browse (JPG, PNG, WebP)</p>
                 <p class="file-name" id="fileName"></p>
                 <input type="file" id="fileInput" accept="image/png,image/jpeg,image/webp">
-                <div class="bg-limit-note" id="bgLimitNote" hidden></div>
                 <div class="drop-actions"><button class="primary" id="uploadButton" type="button"><svg class="btn-ico"
                       viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"
                       stroke-linejoin="round">
@@ -640,10 +639,30 @@
         </div>
       </div>
     </div>
-    <script src="https://cdn.jsdelivr.net/npm/@fingerprintjs/fingerprintjs@4.2.1/dist/fp.min.js"
-        integrity="sha384-vjH5gjqRTNFihS3YzYCwhiR3KZCDEmQ4cjD91PtB/a3H8BO5IR5EbnNh78JNlxXB" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
-    <script src="api.js"></script>
+    <div class="notice-modal" id="noticeModal" role="alertdialog" aria-modal="true" aria-labelledby="noticeTitle" aria-describedby="noticeBody">
+      <div class="notice-dialog">
+        <span class="notice-badge" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" focusable="false">
+            <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z" />
+            <path d="M12 9v4" />
+            <path d="M12 17h.01" />
+          </svg></span>
+        <h2 class="notice-title" id="noticeTitle">Important Notice: Photo Processing &amp; Official Rules</h2>
+        <div class="notice-body" id="noticeBody">
+          <h3>What happens to your photo</h3>
+          <p>All processing runs locally in your browser. Your image is never uploaded to a server.</p>
+          <p>When you select a preset or turn on Manual mode, local AI (MODNet) automatically removes and replaces the background. The photo is also resized or cropped to the target dimensions, then re-encoded and compressed for download.</p>
+          <h3>Check official rules first</h3>
+          <p>Many passport and government ID authorities, including the <strong>U.S. Department of State</strong>, <strong>UK HM Passport Office</strong> and <strong>ICAO-compliant passport portals</strong>, strictly prohibit software-altered or AI-replaced backgrounds. They may reject edited photos even if the dimensions match.</p>
+          <p>Rules vary by country, visa, exam and ID portal. Always check them before submitting, or take a new photo against a physical plain wall where required. Background changes are mainly suited to profile photos or portals that allow edited images.</p>
+        </div>
+        <div class="notice-actions">
+          <button class="notice-btn notice-continue" id="noticeContinueBtn" type="button">I Understand, Continue</button>
+          <button class="notice-btn notice-leave" id="noticeLeaveBtn" type="button">Leave Site</button>
+        </div>
+      </div>
+    </div>
     <script src="presets.js"></script>
+    <script src="modnet.js"></script>
     <script src="studio-core.js"></script>
     <script src="photostudio.js"></script>
   </body>
