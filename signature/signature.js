@@ -3228,7 +3228,7 @@ $("sigAutoDimsBtn").addEventListener("click", async () => {
    LOCKED STATE: Clean-up Tools and Before/After Preview are blocked until a signature is loaded
    ================================================================ */
 function setSigLocked(locked) {
-  document.querySelectorAll(".tools-panel, .cmp-panel").forEach(p => {
+  document.querySelectorAll(".tools-panel, .cmp-panel, .exp-panel").forEach(p => {
     p.classList.add("sig-lockable");
     if (!p.querySelector(":scope > .sig-lock-ov")) {
       const ov = document.createElement("div");
@@ -3239,6 +3239,8 @@ function setSigLocked(locked) {
     p.classList.toggle("sig-locked", locked);
     [...p.children].forEach(c => { if (!c.classList.contains("sig-lock-ov")) c.inert = locked; }); // also blocks keyboard access
   });
+  // Reset / Remove stay disabled until a signature is loaded (same as the Photo Studio)
+  ["sigResetBtn", "sigRemoveBtn"].forEach(id => { const b = $(id); if (b) b.disabled = locked; });
 }
 window.addEventListener("sigstate", e => setSigLocked(!(e.detail && e.detail.has)));
 

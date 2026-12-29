@@ -3031,10 +3031,14 @@ body.dark .cmp-knob { border-color: #222328 }
 .png-fit-unit { font-size: 13px; font-weight: 700; color: var(--muted) }
 .png-fit-row .photo-act { flex: 1; justify-content: center; white-space: nowrap }
 .sig-lockable { position: relative }
-.sig-lock-ov { display: none; position: absolute; inset: 0; border-radius: inherit; z-index: 100; cursor: not-allowed; flex-direction: column; align-items: center; justify-content: center; gap: 16px; padding: 0 18px; text-align: center; background: rgba(30, 31, 36, .8); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px) }
+.sig-lock-ov { display: none; position: absolute; inset: 0; border-radius: inherit; z-index: 100; cursor: not-allowed; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 24px; text-align: center; background: rgba(255, 254, 251, .92); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px) }
+body.dark .sig-lock-ov { background: rgba(34, 35, 40, .92) }
 .sig-locked > .sig-lock-ov { display: flex }
-.sig-lock-ico { width: 52px; height: 52px; border-radius: 16px; background: #ffd84d; display: grid; place-items: center; box-shadow: 0 6px 18px rgba(0, 0, 0, .25) }
-.sig-lock-ico svg { width: 26px; height: 26px; color: #252321 }
-.sig-lock-txt { color: #fff; font-weight: 800; font-size: 14px; line-height: 1.35; max-width: 240px }
+.sig-lock-ico { width: 52px; height: 52px; border-radius: 16px; background: var(--yellow); color: #202124; display: flex; align-items: center; justify-content: center }
+.sig-lock-ico svg { width: 26px; height: 26px }
+.sig-lock-txt { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--ink); max-width: 240px }
 .png-fit-row .photo-act, .png-fit-row .photo-act:hover { background: var(--yellow); color: #252321; border-color: transparent; padding: 0 12px; min-height: 42px; font-size: 13px; box-shadow: none }
 .sig-lockable > .sig-lock-ov { grid-column: auto !important; grid-row: auto !important; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto }
+
+/* Reset / Remove: disabled until a signature is loaded (same look as the Photo Studio) */
+.photo-actions .photo-act:disabled, .photo-actions .photo-act:disabled:hover { opacity: .45; cursor: not-allowed; background: #d92d20; transform: none }
