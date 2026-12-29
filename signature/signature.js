@@ -3228,7 +3228,7 @@ $("sigAutoDimsBtn").addEventListener("click", async () => {
    LOCKED STATE: Clean-up Tools and Before/After Preview are blocked until a signature is loaded
    ================================================================ */
 function setSigLocked(locked) {
-  document.querySelectorAll(".tools-panel, .cmp-panel").forEach(p => {
+  document.querySelectorAll(".tools-panel, .cmp-panel, .exp-panel").forEach(p => {
     p.classList.add("sig-lockable");
     if (!p.querySelector(":scope > .sig-lock-ov")) {
       const ov = document.createElement("div");
