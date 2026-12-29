@@ -1437,6 +1437,8 @@
           document.getElementById('cbReplyText').textContent = accepted
             ? 'Cookie jar refilled. Your settings are safe with us, crumbs and all.'
             : 'More cookies for the beaver then. We\u2019ll keep the jar sealed. Stay strong!';
+          if (ask.contains(document.activeElement)) document.activeElement.blur();
+          ask.inert = true;
           ask.classList.add('off'); ask.setAttribute('aria-hidden', 'true');
           reply.classList.remove('off'); reply.removeAttribute('aria-hidden');
           hop.classList.remove('happy', 'nope');
@@ -1471,6 +1473,7 @@
           banner.style.display = ''; cookie.style.display = '';
           banner.classList.remove('live'); cookie.classList.remove('live');
           yes.disabled = no.disabled = false;
+          ask.inert = false;
           ask.classList.remove('off'); ask.removeAttribute('aria-hidden');
           reply.classList.add('off'); reply.setAttribute('aria-hidden', 'true');
           state = 'idle';
