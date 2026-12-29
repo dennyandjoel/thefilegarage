@@ -394,8 +394,20 @@
         psUpdateCropGuide();
       }
       const soText = scanningOverlay.querySelector('.so-text');
-      function psShowWait() { soText.textContent = 'Please wait...'; scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden'); }
-      function psHideWait() { scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden'); soText.textContent = 'Analysing...'; }
+      /* lock the dropzone (hover / tap overlay, clicks) while a scan or background removal runs */
+      function syncBusyOverlayState() {
+        const busy = psBusy || StudioCore.isScanning();
+        dropzone.classList.toggle('ps-scanning', busy);
+        if (busy) dropzone.classList.remove('show-actions');
+      }
+      /* stacked layouts: bring the overlay into view when the user acted further down the page */
+      function psRevealDropzone() {
+        if (window.innerWidth > 1153) return;
+        const r = dropzone.getBoundingClientRect();
+        if (r.top < 0 || r.bottom > window.innerHeight) dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      function psShowWait() { soText.textContent = 'Please wait...'; scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden'); syncBusyOverlayState(); psRevealDropzone(); }
+      function psHideWait() { scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden'); soText.textContent = 'Analysing...'; syncBusyOverlayState(); }
       window.addEventListener('ps:bgstatus', e => { if (psBusy) soText.textContent = e.detail; });   /* modnet.js progress */
       function psOnScanStart() {
         psApplyLock(true, false);    /* no editing mid-scan */
@@ -404,9 +416,11 @@
         scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden');
         psAllPills('muted', 'Scanning...');
         psUpdateCropGuide();
+        syncBusyOverlayState();
+        psRevealDropzone();
       }
       function psOnScanSweepEnd() {
-        if (psBusy) return;   /* never clear an active "Please wait..." overlay */
+        if (psBusy || StudioCore.isScanning()) return;   /* never clear an active overlay */
         scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden');
       }
       function psOnBackgroundCheck(r) {
@@ -431,6 +445,7 @@
         if (!res.faceDetected) {
           psAllPills('muted', 'Awaiting Photo');
           psApplyLock(true, true);
+          if (!psBusy) psHideWait();
           return;
         }
         psApplyLock(false, false);
@@ -447,7 +462,11 @@
           if (psManualOn()) psApplyBackdrop(psManualTarget().hex);
           else if (psPreset) psApplyBackdrop(psRequiredBg(psPreset.bg).hex);
         }
-        /* Background pill is filled by the onBackgroundCheck call that studio-core makes right after this */
+        syncBusyOverlayState();
+        if (!psBusy) {
+          StudioCore.analyzeImageBackground(true);   /* fill the Background pill before the overlay goes */
+          psHideWait();
+        }
       }
 
       /* ---- backdrop, manual units, name bar, export, reset/remove ---- */
@@ -457,7 +476,7 @@
       const psEditPhotoBtn = document.getElementById('editPhotoBtn');
       function syncActionButtons() {
         const busy = psBusy || StudioCore.isScanning();
-        uploadButton.disabled = busy; cameraButton.disabled = busy;
+        uploadButton.disabled = busy; cameraButton.disabled = busy; psEditPhotoBtn.disabled = busy;
         /* lock the whole panel via the parent, so each .field keeps its own inert state */
         nbHome.inert = psBusy; nbHome.classList.toggle('ps-busy', psBusy);
         const photoReady = StudioCore.hasPhoto() && !StudioCore.isScanning() && !psBusy;   /* also locked while "Please wait..." runs */
@@ -465,9 +484,11 @@
         psDownloadBtn.disabled = !passed;
         psResetPhotoBtn.disabled = !passed;
         psRemovePhotoBtn.disabled = !photoReady;
-        psEditPhotoBtn.hidden = !passed;
+        /* stays visible (disabled) during background removal so the button row does not jump */
+        psEditPhotoBtn.hidden = !(passed || (psBusy && StudioCore.hasPhoto() && StudioCore.getFaceDetected() === true));
         /* phones: a flagged or still-scanning photo gets no Revert button */
         psResetPhotoBtn.hidden = window.matchMedia('(max-width: 480px)').matches && StudioCore.hasPhoto() && !passed;
+        syncBusyOverlayState();
       }
       const mWidth = document.getElementById('mWidth'), mHeight = document.getElementById('mHeight');
       const nbName = document.getElementById('nbName');
@@ -644,11 +665,14 @@
         psBusy = true;
         syncActionButtons();
         psShowWait();
-        StudioCore.applyLocalBgRemoval(hex, async ok => {
+        StudioCore.applyLocalBgRemoval(hex, async (ok, err) => {
           if (seq !== psBgSeq) return;
           if (ok) {
             /* keep "Please wait..." up until the new image can actually paint */
             try { await filePreview.decode(); } catch (_) { /* fall through */ }
+            if (seq !== psBgSeq) return;
+            soText.textContent = 'Removing background 100%';
+            await new Promise(resolve => setTimeout(resolve, 180));   /* let 100% paint */
             if (seq !== psBgSeq) return;
           }
           psBusy = false;
@@ -658,7 +682,15 @@
             psUpdateCropGuide();
             StudioCore.analyzeImageBackground(true);
             psScheduleExportBounds();
+            return;
           }
+          psBgSeq++;
+          console.error('[Studio] background removal failed', err);
+          const offline = (err && err.isNetwork) || navigator.onLine === false;
+          if (!await revertToOriginalPhoto()) return;   /* restore failed (own popup) or superseded */
+          showPopup(offline
+            ? 'Internet connection was lost while downloading the background removal model. Your photo and settings have been restored\u2014please reconnect and try again.'
+            : 'Background removal could not be completed. Your photo and settings have been restored.');
         }, psEditedSrc || undefined);   /* third argument: cut out / re-colour the edited photo, not the untouched original */
       }
       psFormatDd.addEventListener('click', e => { if (e.target.closest('.country-option')) psScheduleExportBounds(); });
@@ -803,6 +835,7 @@
         onStatus: (type, p) => {
           const text = [(p && p.title) || '', (p && p.message) || ''].join(' ').replace(/<[^>]+>/g, '').trim();
           console.info('[Studio] ' + type + ': ' + text);
+          if (p && /^Background Removal Failed/.test(p.title || '')) return;   /* psApplyBackdrop shows this one */
           if (type === 'error' || type === 'warn') showPopup(text);
         },
         onExportStart: () => { const html = psDownloadBtn.innerHTML; psDownloadBtn.disabled = true; psDownloadBtn.textContent = 'Exporting...'; return html; },
@@ -920,7 +953,7 @@
         psUploadedKB = StudioCore.dataUrlSizeKB(finalUrl);
         filePreview.removeAttribute('data-bg-replaced');
 
-        if (!dropzone.classList.contains('has-photo')) dropzone.style.minHeight = dropzone.offsetHeight + 'px';
+        if (!dropzone.classList.contains('has-photo')) dropzone.style.minHeight = Math.max(dropzone.offsetHeight, 240) + 'px';
         dropzone.classList.add('has-photo');
         filePreview.style.display = 'block';
         fileName.textContent = file.name;
@@ -946,7 +979,7 @@
       const psTouchCompact = () => psNarrowMQ.matches && psTouchMQ.matches;
       dropzone.addEventListener('click', e => {
         if (e.target.closest('#uploadButton, #cameraButton, #editPhotoBtn, #camView, #scanningOverlay, #resetPhotoBtn, #removePhotoBtn')) return;
-        if (psBusy || StudioCore.isScanning()) return;
+        if (dropzone.classList.contains('ps-scanning') || psBusy || StudioCore.isScanning()) return;
         if (dropzone.classList.contains('has-photo')) {
           if (psTouchCompact()) return;   /* touch layout: buttons sit under the box, tapping the photo does nothing */
           if (psTouchMQ.matches) { dropzone.classList.toggle('show-actions'); return; }
@@ -1105,24 +1138,27 @@
         /* Restore the country/category/preset cascade to its initial state. */
         if (psResetPresetSelection) psResetPresetSelection();
       }
-      psResetPhotoBtn.addEventListener('click', async () => {
+      /* shared by the Revert button and background-removal error recovery; resolves true once restored */
+      async function revertToOriginalPhoto() {
         const origSrc = StudioCore.getOriginalPhotoSrc();
-        if (!origSrc) return;
+        if (!origSrc) return false;
         const seq = ++psLoadSeq;
         psResetEngineState();   /* restore the source without automatically applying a backdrop */
         psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();
         filePreview.removeAttribute('data-bg-replaced');
         psClearEdit();
         StudioCore.setBaseImageSrc(origSrc); psUploadedKB = StudioCore.dataUrlSizeKB(origSrc);
-        try { await psWaitForImage(filePreview, origSrc); } catch (_) { showPopup('Could not restore the original photo.'); syncActionButtons(); return; }
-        if (seq !== psLoadSeq) return;
+        try { await psWaitForImage(filePreview, origSrc); } catch (_) { showPopup('Could not restore the original photo.'); syncActionButtons(); return false; }
+        if (seq !== psLoadSeq) return false;
 
         psResetEditingSettings();
 
         psUpdateCropGuide();
         syncActionButtons();
         StudioCore.triggerBiometricScan();
-      });
+        return true;
+      }
+      psResetPhotoBtn.addEventListener('click', () => revertToOriginalPhoto());
       psRemovePhotoBtn.addEventListener('click', () => {
         if (!StudioCore.getOriginalPhotoSrc()) return;
         psLoadSeq++;

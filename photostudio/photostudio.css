@@ -2974,7 +2974,7 @@
         right: 0;
         top: 0;
         height: 4px;
-        z-index: 4;
+        z-index: 10;
         pointer-events: none;
         background: var(--yellow-deep);
         box-shadow: 0 0 10px var(--yellow-deep);
@@ -2994,7 +2994,7 @@
       #scanningOverlay {
         position: absolute;
         inset: 0;
-        z-index: 4;
+        z-index: 10;
         pointer-events: none;
         display: flex;
         flex-direction: column;
@@ -3002,6 +3002,7 @@
         justify-content: center;
         gap: 8px;
         background: rgba(25, 26, 29, .5);
+        -webkit-backdrop-filter: blur(1px);
         backdrop-filter: blur(1px)
       }
 
@@ -3987,8 +3988,8 @@ body.dark .edit-close {
 
   .app #dropzone { position: relative; overflow: hidden }
   .app .drop-panel.touch-compact > .dropzone { flex-shrink: 0 }
-  .app #scannerLaser, .app #scanningOverlay { z-index: 4 }
-  .app #camView { z-index: 5 }
+  .app #scannerLaser, .app #scanningOverlay { z-index: 10 }
+  .app #camView { z-index: 15 }
 }
 
 @media (max-width: 480px) {
@@ -4133,6 +4134,33 @@ body.dark .footer-note { color: #aaa9ad }
   font-weight: 600
 }
 
+.notice-callout {
+  margin: 12px 0;
+  padding: 12px 14px;
+  background: #fff8dc;
+  border: 1.5px solid #e6b822;
+  border-radius: 12px;
+  color: var(--ink)
+}
+
+.notice-callout h3 {
+  margin-top: 0
+}
+
+.notice-callout p {
+  margin: 0;
+  color: var(--ink)
+}
+
+body.dark .notice-callout {
+  background: #302a1a;
+  border-color: #8a7129
+}
+
+body.dark .notice-callout h3 {
+  color: #ffd84d
+}
+
 .notice-actions {
   display: flex;
   justify-content: center;
@@ -4218,4 +4246,35 @@ body.dark .notice-badge {
   .notice-body {
     padding: 2px 12px
   }
+}
+
+/* ---- scanning / background removal state ---- */
+#dropzone #camView { z-index: 15; }
+
+#scanningOverlay .so-text {
+  box-sizing: border-box;
+  max-width: 90%;
+  padding: 6px 12px;
+  font-size: 12px;
+  line-height: 1.5;
+  text-align: center;
+  overflow-wrap: anywhere;
+  background: rgba(18, 19, 22, .65);
+  border-radius: 999px;
+}
+
+.dropzone.ps-scanning.has-photo:hover .drop-actions,
+.dropzone.ps-scanning.has-photo.show-actions .drop-actions {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+:is(#uploadButton, #cameraButton, #editPhotoBtn):disabled {
+  opacity: .55;
+  cursor: not-allowed;
+}
+
+@media (max-width: 1153px) {
+  #dropzone.has-photo,
+  .drop-panel.touch-compact > #dropzone.has-photo { min-height: 240px; }
 }

@@ -10,6 +10,9 @@
         MODEL_URL
     ];
     const CACHE_NAME = "modnet-v1";
+    const FALLBACK_BYTES = [48327, 11210254, 25888640];   // same order as ASSETS
+    const STALL_MS = 30000;          // abort a download after this long without data
+    const INIT_MS = 120000;          // give up if the worker never finishes starting
 
     let workerPromise = null;
     let lastJob = null;               // { src, promise<Blob> }
@@ -19,41 +22,106 @@
         window.dispatchEvent(new CustomEvent("ps:bgstatus", { detail: text }));
     }
 
+    let percent = 0;
+    function progress(value) {
+        percent = value;
+        status("Removing background " + value + "%");
+    }
+
+    // Creeps towards the limit while a long step runs; returns a stop function.
+    function creep(limit) {
+        const timer = setInterval(() => {
+            if (percent < limit) progress(Math.min(limit, percent + Math.max(1, Math.round((limit - percent) * 0.08))));
+        }, 300);
+        return () => clearInterval(timer);
+    }
+
+    // Lets the browser paint the latest status before synchronous canvas work.
+    const paint = () => new Promise(resolve => setTimeout(resolve, 30));
+
+    function networkError(cause) {
+        const err = new Error(navigator.onLine === false
+            ? "You appear to be offline. Reconnect and try again."
+            : "The download was interrupted. Check your connection and try again.");
+        err.isNetwork = true;
+        err.cause = cause;
+        return err;
+    }
+
     async function openCache() {
         try { return await caches.open(CACHE_NAME); } catch (_) { return null; }
     }
 
-    async function fetchCached(cache, url, label) {
-        if (cache) {
+    // Returns one ArrayBuffer per asset, from Cache Storage where possible.
+    async function fetchCached(cache) {
+        const buffers = await Promise.all(ASSETS.map(async url => {
+            if (!cache) return null;
             try {
                 const hit = await cache.match(url);
-                if (hit) return await hit.arrayBuffer();
-            } catch (_) { /* unreadable entry: download again */ }
-        }
-        const response = await fetch(url);
-        if (response.status !== 200) throw new Error("Download failed (HTTP " + response.status + ").");
-        const total = Number(response.headers.get("Content-Length")) || 0;
-        const reader = response.body.getReader();
-        const chunks = [];
-        let received = 0;
-        for (;;) {
-            const { done, value } = await reader.read();   // rejects if the transfer is cut off
-            if (done) break;
-            chunks.push(value);
-            received += value.length;
-            if (label) {
-                status(label + " " + (total
-                    ? Math.min(100, Math.round(received / total * 100)) + "%"
-                    : (received / 1048576).toFixed(1) + " MB"));
+                return hit ? await hit.arrayBuffer() : null;
+            } catch (_) {
+                await cache.delete(url).catch(() => {});   // unreadable entry
+                return null;
             }
+        }));
+        const missing = ASSETS.map((_, i) => i).filter(i => !buffers[i]);
+        if (!missing.length) return buffers;
+
+        const controller = new AbortController();
+        const abort = () => controller.abort();
+        let stall;
+        const alive = () => { clearTimeout(stall); stall = setTimeout(abort, STALL_MS); };
+        window.addEventListener("offline", abort);
+        try {
+            if (navigator.onLine === false) throw new Error("offline");
+            alive();
+            const responses = await Promise.all(missing.map(async i => {
+                const response = await fetch(ASSETS[i], { signal: controller.signal });
+                if (response.status !== 200) throw new Error("Download failed (HTTP " + response.status + "): " + ASSETS[i]);
+                alive();
+                return response;
+            }));
+            // Content-Length can be the compressed size, so never go below the known file size.
+            const totalBytes = missing.reduce((sum, i, n) =>
+                sum + Math.max(Number(responses[n].headers.get("Content-Length")) || 0, FALLBACK_BYTES[i]), 0);
+            const totalMB = Math.round(totalBytes / 1048576);
+            let received = 0, shown = -1;
+            const report = mb => {
+                if (mb !== shown) status("Downloading model " + (shown = mb) + " / " + totalMB + " MB");
+            };
+            report(0);
+
+            await Promise.all(missing.map(async (i, n) => {
+                const reader = responses[n].body.getReader();
+                const chunks = [];
+                for (;;) {
+                    const { done, value } = await reader.read();
+                    if (done) break;
+                    alive();
+                    chunks.push(value);
+                    received += value.length;
+                    report(Math.min(totalMB, Math.floor(received / 1048576)));
+                }
+                const type = responses[n].headers.get("Content-Type") || "application/octet-stream";
+                const blob = new Blob(chunks, { type });
+                if (cache) {
+                    try { await cache.put(ASSETS[i], new Response(blob, { headers: { "Content-Type": type } })); }
+                    catch (_) { await cache.delete(ASSETS[i]).catch(() => {}); }   // quota or private mode
+                }
+                buffers[i] = await blob.arrayBuffer();
+            }));
+            report(totalMB);
+            return buffers;
+        } catch (err) {
+            const aborted = controller.signal.aborted;
+            controller.abort();   // stop the other downloads too
+            // An HTTP status error is the server answering; anything else here is the network.
+            if (aborted || !/HTTP \d/.test(err.message)) throw networkError(err);
+            throw err;
+        } finally {
+            clearTimeout(stall);
+            window.removeEventListener("offline", abort);
         }
-        const type = response.headers.get("Content-Type") || "application/octet-stream";
-        const blob = new Blob(chunks, { type });
-        if (cache) {
-            try { await cache.put(url, new Response(blob, { headers: { "Content-Type": type } })); }
-            catch (_) { /* quota or private mode: carry on without caching */ }
-        }
-        return blob.arrayBuffer();
     }
 
     // Runs inside the Web Worker (stringified into a Blob), so it must be self-contained.
@@ -94,22 +162,30 @@
     }
 
     async function createWorker() {
+        status("Please wait...");
         if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
         const cache = await openCache();
-        let worker = null;
+        let worker = null, stop = null, timeout;
         try {
-            const [js, wasm, model] = await Promise.all(ASSETS.map(url =>
-                fetchCached(cache, url, url === MODEL_URL ? "Downloading model" : null)));
-            status("Removing background");   // session creation is part of the wait
+            const [js, wasm, model] = await fetchCached(cache);
+            progress(0);
+            stop = creep(10);
             const url = URL.createObjectURL(new Blob(["(" + workerMain + ")();"], { type: "text/javascript" }));
             try { worker = new Worker(url); } finally { URL.revokeObjectURL(url); }
-            await ask(worker, { type: "init", js, wasm, model, base: ORT_BASE }, [js, wasm, model]);
+            await Promise.race([
+                ask(worker, { type: "init", js, wasm, model, base: ORT_BASE }, [js, wasm, model]),
+                new Promise((_, reject) => { timeout = setTimeout(() => reject(new Error("The model took too long to start.")), INIT_MS); })
+            ]);
             return worker;
         } catch (err) {
             if (worker) worker.terminate();
-            // Drop cached copies so a damaged file cannot break every later attempt.
-            if (cache) await Promise.all(ASSETS.map(url => cache.delete(url).catch(() => {})));
-            throw err;
+            const failure = !err.isNetwork && navigator.onLine === false ? networkError(err) : err;
+            // Complete files survive a network failure; otherwise assume a damaged copy and drop them.
+            if (cache && !failure.isNetwork) await Promise.all(ASSETS.map(url => cache.delete(url).catch(() => {})));
+            throw failure;
+        } finally {
+            clearTimeout(timeout);
+            if (stop) stop();
         }
     }
 
@@ -131,8 +207,10 @@
     }
 
     async function cutOut(sourceSrc) {
+        const warm = !!workerPromise;
         const worker = await getWorker();
-        status("Removing background");
+        progress(warm ? 0 : 10);
+        await paint();
         const img = new Image();
         img.src = sourceSrc;
         await img.decode();
@@ -154,14 +232,20 @@
             for (let c = 0; c < 3; c++) input[c * area + i] = rgba[i * 4 + c] / 127.5 - 1;
         }
 
+        progress(20);
         let result;
+        const stop = creep(90);
         try {
             result = await ask(worker, { type: "run", input, width: inW, height: inH }, [input.buffer]);
         } catch (err) {
             worker.terminate();        // start clean on the next attempt
             workerPromise = null;
             throw err;
+        } finally {
+            stop();
         }
+        progress(95);
+        await paint();
         const { matte, width: mw, height: mh } = result;
 
         const maskCanvas = makeCanvas(mw, mh);
@@ -175,6 +259,7 @@
         out.imageSmoothingQuality = "high";
         out.drawImage(maskCanvas, 0, 0, width, height);
 
+        progress(98);
         const blob = await new Promise(resolve => out.canvas.toBlob(resolve, "image/png"));
         if (!blob) throw new Error("Could not create the cutout image.");
         return blob;
@@ -183,10 +268,15 @@
     // Resolves to a new object URL of a transparent PNG; the caller revokes it.
     window.removeBackgroundLocal = async function (sourceSrc) {
         if (!lastJob || lastJob.src !== sourceSrc) {
-            const promise = queue.then(() => cutOut(sourceSrc));
+            const promise = queue.then(() => cutOut(sourceSrc)).catch(err => {
+                console.error("[modnet] background removal failed", { online: navigator.onLine, network: !!err.isNetwork }, err);
+                if (workerPromise) workerPromise.then(w => w.terminate(), () => {});
+                workerPromise = null;
+                lastJob = null;
+                throw err;
+            });
             queue = promise.catch(() => {});
             const job = { src: sourceSrc, promise };
-            promise.catch(() => { if (lastJob === job) lastJob = null; });
             lastJob = job;
         }
         return URL.createObjectURL(await lastJob.promise);

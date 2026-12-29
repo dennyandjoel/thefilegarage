@@ -936,23 +936,27 @@ function analyzeImageBackground(faceDetected) {
 }
 
 // ---- biometric scan orchestration ----
+let scanSeq = 0;
+
 function triggerBiometricScan() {
     const call = (n, a) => { if (hooks[n]) hooks[n](a); };
     // No uploaded image means there is nothing to process: remain quietly idle.
     if (!StudioCore.hasPhoto()) { isPreflightScanning = false; call("onScanIdle"); return; }
 
     isPreflightScanning = true;
+    const scanId = ++scanSeq;
     call("onScanStart");
 
     initialiseFaceLandmarker(); // warm the model while the scan animation runs
-    setTimeout(async () => {
-        call("onScanSweepEnd");
-
+    // The sweep lasts at least 1200ms, then stays up until every checklist pill is filled.
+    const finishScan = async () => {
         // The photo may have been removed while this scan was mid-flight.
         if (!StudioCore.hasPhoto()) { isPreflightScanning = false; call("onScanIdle"); return; }
 
         console.info("[Preflight] Scan started");
         const isFaceDetected = await runFaceHeuristicDetection();
+        if (scanId !== scanSeq) return; // a newer scan owns the overlay
+        if (!StudioCore.hasPhoto()) { isPreflightScanning = false; call("onScanIdle"); return; }
         lastFaceDetectedResult = isFaceDetected;
         console.info(`[Preflight] Face detection: ${isFaceDetected ? 'PASS' : 'FAIL'}`);
         console.info(`[Preflight] Landmarks: ${lastFaceLandmarks ? `${lastFaceLandmarks.length} points detected` : 'not available (heuristic fallback used)'}`);
@@ -973,11 +977,23 @@ function triggerBiometricScan() {
             const blockage = analyzeFaceBlockage();
             console.info(`[Preflight] Obstruction: ${blockage.label} (${blockage.status})`);
             call("onScanComplete", { faceDetected: true, bgReplaced, headTilt, glare, blockage });
+            try { await img.decode(); } catch (_) { /* check whatever is loaded */ }
+            if (scanId !== scanSeq) return;
             analyzeImageBackground(true);
         } else {
             call("onScanComplete", { faceDetected: false });
         }
         console.info("[Preflight] Scan completed");
+    };
+    setTimeout(async () => {
+        try {
+            await finishScan();
+        } catch (err) {
+            console.error("[Preflight] Scan failed", err);
+            if (scanId === scanSeq) { isPreflightScanning = false; call("onScanIdle"); }
+        } finally {
+            if (scanId === scanSeq) call("onScanSweepEnd");
+        }
     }, 1200);
 }
 
@@ -1031,11 +1047,17 @@ async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
     }
     const requestId = ++bgRequestSeq;
 
+    const status = (text) => window.dispatchEvent(new CustomEvent("ps:bgstatus", { detail: text }));
+    const pause = () => new Promise(resolve => setTimeout(resolve, 200));
+
     try {
         let subjectImg;
         if (cutoutImg && cutoutForSrc === sourceSrc) {
             // Reuse the cached transparent subject — no model run for a color-only change.
             subjectImg = cutoutImg;
+            status("Please wait...");
+            await pause();
+            if (requestId !== bgRequestSeq) return;
             console.info("[BgRemoval] local background-color composite; reused cached cutout");
         } else {
             // Run the local model
@@ -1069,6 +1091,9 @@ async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
         img.src = canvas.toDataURL("image/png");
         baseImageSrc = img.src;
         img.setAttribute("data-bg-replaced", "true");
+        status("Removing background 100%");
+        await pause();
+        if (requestId !== bgRequestSeq) return;
         if (onDone) onDone(true);
         return;
 
@@ -1076,9 +1101,10 @@ async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
         if (requestId !== bgRequestSeq) return; // superseded by a newer request
 
         const message = (err && err.message) || "The original image has been kept.";
-        console.warn("[BgRemoval]", err);
+        console.error("[BgRemoval]", err);
+        // The only error popup: callers just restore their UI in onDone.
         StudioCore.notify("error", { title: "Background Removal Failed:", message });
-        if (onDone) onDone(false);
+        if (onDone) onDone(false, err);
     }
 }
 
