@@ -1611,7 +1611,7 @@
           document.getElementById('cbReplyTitle').textContent = accepted ? 'Yum! Best. Human. Ever.' : 'Respect the discipline!';
           document.getElementById('cbReplyText').textContent = accepted
             ? 'Cookie jar refilled. Your settings are safe with us, crumbs and all.'
-            : 'More cookies for the Philo then. We\u2019ll keep the jar sealed. Stay strong!';
+            : 'More cookies for Philo then. We\u2019ll keep the jar sealed. Stay strong!';
           if (ask.contains(document.activeElement)) document.activeElement.blur();
           ask.inert = true;
           ask.classList.add('off'); ask.setAttribute('aria-hidden', 'true');
