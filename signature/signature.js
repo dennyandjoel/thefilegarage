@@ -1,12 +1,103 @@
-/* ---- shell behaviour (theme toggle, "More tools" menu): same as the photo studio ---- */
-      document.getElementById('themeToggle').addEventListener('click', e => e.currentTarget.setAttribute('aria-checked', String(document.body.classList.toggle('dark'))));
-const tlMenu = document.querySelector('.tl-menu'), tlMore = tlMenu.querySelector('.tl-more');
-      const tlClose = () => { tlMenu.classList.remove('open'); tlMore.setAttribute('aria-expanded', 'false'); if (tlMenu.contains(document.activeElement)) document.activeElement.blur(); };
-      tlMore.addEventListener('click', () => { const o = tlMenu.classList.toggle('open'); tlMore.setAttribute('aria-expanded', String(o)); });
-      tlMenu.addEventListener('mouseenter', () => tlMore.setAttribute('aria-expanded', 'true'));
-      /* collapse as soon as the pointer leaves (the clicked button keeps focus, which is what pinned the menu open before) */
-      tlMenu.addEventListener('mouseleave', tlClose);
-      document.addEventListener('click', e => { if (!tlMenu.contains(e.target)) tlClose(); });
+/* ---- shell behaviour (theme toggle, "More tools" menu, mobile drawer, coffee card): same as the photo studio ---- */
+      const themeToggle = document.getElementById('themeToggle');
+      themeToggle.setAttribute('aria-checked', String(document.body.classList.contains('dark')));
+      themeToggle.addEventListener('click', e => {
+        const dark = document.body.classList.toggle('dark');
+        document.documentElement.classList.toggle('dark', dark);
+        document.documentElement.style.colorScheme = dark ? 'dark' : 'light';
+        e.currentTarget.setAttribute('aria-checked', String(dark));
+        try { localStorage.setItem('theme', dark ? 'dark' : 'light'); } catch (_) { /* storage unavailable */ }
+      });
+
+      const tlMenu = document.querySelector('.tl-menu'), tlMore = tlMenu.querySelector('.tl-more');
+      let tlPinned = false;
+      const setTlOpen = open => {
+        tlMenu.classList.toggle('open', open);
+        tlMore.setAttribute('aria-expanded', String(open));
+      };
+      const psUnpinTl = () => { tlPinned = false; setTlOpen(false); };
+      tlMenu.addEventListener('pointerenter', e => {
+        if (e.pointerType === 'mouse' && !tlMenu.closest('#navDrawer')) setTlOpen(true);
+      });
+      tlMenu.addEventListener('pointerleave', e => {
+        if (e.pointerType === 'mouse' && !tlPinned && !tlMenu.closest('#navDrawer')) setTlOpen(false);
+      });
+      tlMore.addEventListener('click', () => {
+        tlPinned = !tlPinned;
+        setTlOpen(tlPinned);
+      });
+      tlMenu.querySelector('.tl-pop').addEventListener('click', e => {
+        if (!e.target.closest('a, button')) return;
+        tlPinned = false;
+        setTlOpen(false);
+      });
+      document.addEventListener('click', e => {
+        if (!tlMenu.contains(e.target) && !tlMenu.closest('#navDrawer')) {
+          tlPinned = false;
+          setTlOpen(false);
+        }
+      });
+
+      const psSidebar = document.querySelector('.sidebar');
+      const psPremium = document.querySelector('.premium');
+      const psFooter = document.querySelector('footer.site-footer');
+      if (psSidebar && psPremium && psFooter && window.matchMedia) {
+        const psPremiumMq = window.matchMedia('(max-width: 1153px)');
+        const syncPremiumPlacement = () => {
+          if (psPremiumMq.matches) {
+            if (psPremium.parentElement !== psFooter.parentElement || psPremium.nextElementSibling !== psFooter) {
+              psFooter.parentElement.insertBefore(psPremium, psFooter);
+            }
+          } else if (psPremium.parentElement !== psSidebar) {
+            psSidebar.appendChild(psPremium);
+          }
+        };
+        syncPremiumPlacement();
+        if (psPremiumMq.addEventListener) psPremiumMq.addEventListener('change', syncPremiumPlacement);
+        else if (psPremiumMq.addListener) psPremiumMq.addListener(syncPremiumPlacement);
+      }
+
+      /* <= 1153px: one navbar plus a left drawer. Brand and links are moved, never cloned (no duplicate IDs). */
+      const psNavMQ = window.matchMedia('(max-width: 1153px)');
+      const navBtn = document.getElementById('navMenuBtn'), navDrawer = document.getElementById('navDrawer'), navBackdrop = document.getElementById('navDrawerBackdrop');
+      const psBrand = document.querySelector('.brand'), psTopbar = document.querySelector('.topbar'), psTopLinks = document.querySelector('.top-links');
+      let navUnpinTimer = 0;
+      /* .open = bars morphed to ×; .pinned = button held above the drawer until it has slid away */
+      const unpinNavBtn = () => { navBtn.classList.remove('pinned'); psTopbar.classList.remove('drawer-open'); };
+      function setDrawer(open) {
+        clearTimeout(navUnpinTimer);
+        if (open) {
+          navBtn.classList.add('pinned');
+          psTopbar.classList.add('drawer-open');   /* topbar z-index would trap the button under the backdrop */
+          void navBtn.offsetWidth;                 /* settle the fixed layer before the bars morph */
+        }
+        [navBtn, navDrawer, navBackdrop].forEach(el => el.classList.toggle('open', open));
+        if (!open) {
+          if (psNavMQ.matches && navBtn.classList.contains('pinned')) navUnpinTimer = setTimeout(unpinNavBtn, 280);
+          else unpinNavBtn();
+        }
+        navBtn.setAttribute('aria-label', open ? 'Close menu' : 'Open menu');
+        navDrawer.inert = !open;
+        navBtn.setAttribute('aria-expanded', String(open));
+        if (!open && psUnpinTl) psUnpinTl();
+      }
+      function syncNavPlacement() {
+        setDrawer(false);
+        if (psNavMQ.matches) {
+          navBtn.parentElement.after(psBrand); navDrawer.appendChild(psTopLinks);
+        } else {
+          psSidebar.prepend(psBrand); psTopbar.insertBefore(psTopLinks, psTopbar.querySelector('.top-actions'));
+        }
+      }
+      navBtn.addEventListener('click', () => setDrawer(!navDrawer.classList.contains('open')));
+      navBackdrop.addEventListener('click', () => setDrawer(false));
+      document.addEventListener('keydown', e => {
+        if (e.key !== 'Escape') return;
+        if (navDrawer.classList.contains('open')) { setDrawer(false); navBtn.focus(); return; }
+        if (tlMenu.classList.contains('open')) { psUnpinTl(); tlMore.focus(); }
+      });
+      psNavMQ.addEventListener ? psNavMQ.addEventListener('change', syncNavPlacement) : psNavMQ.addListener(syncNavPlacement);
+      syncNavPlacement();
 
 /* QR code generator (qrcode-generator 1.4.4, MIT, Kazuhiko Arase) inlined so the mobile tab needs no CDN */
 //---------------------------------------------------------------------
@@ -2349,12 +2440,52 @@ function switchSigSourceMode(mode) {
 
 /* ---- upload (drop zone behaves exactly like the photo studio's) ---- */
 const sigDrop = $("sigDropZone"), sigFileInput = $("sigFileInput"), sigPreview = $("sigPreview");
-$("sigUploadButton").addEventListener("click", e => { e.stopPropagation(); sigFileInput.click(); });
+const sigUploadButton = $("sigUploadButton"), sigUploadPane = $("sigPane-upload");
+const sigDropExtrasActions = $("dropExtrasActions");
+const sigDropActions = sigDrop.querySelector(".drop-actions");
+const sigActBreak = Object.assign(document.createElement("span"), { className: "ps-act-break", ariaHidden: "true" });
+const sigResetBtn = $("sigResetBtn"), sigRemoveBtn = $("sigRemoveBtn");
+const sigPhotoActions = document.querySelector(".photo-actions");
+/* touch layout: narrow viewport AND touch / no hover. The same test drives .touch-compact on #sigPane-upload. */
+const sigNarrowMQ = window.matchMedia("(max-width: 1024px)"), sigTouchMQ = window.matchMedia("(hover: none), (pointer: coarse)");
+const sigPhoneMQ = window.matchMedia("(max-width: 480px)");
+const sigTouchCompact = () => sigNarrowMQ.matches && sigTouchMQ.matches;
+
+sigUploadButton.addEventListener("click", e => { e.stopPropagation(); sigFileInput.click(); });
 sigDrop.addEventListener("click", e => {
-  if (e.target.closest("#sigUploadButton")) return;
-  if (sigDrop.classList.contains("has-photo") && window.matchMedia("(hover: none)").matches) { sigDrop.classList.toggle("show-actions"); return; }
+  if (e.target.closest("#sigUploadButton, #sigResetBtn, #sigRemoveBtn")) return;
+  if (sigDrop.classList.contains("has-photo")) {
+    if (sigTouchCompact()) return; /* touch layout: buttons sit under the box, tapping the photo does nothing */
+    if (sigTouchMQ.matches) { sigDrop.classList.toggle("show-actions"); return; }
+  }
   sigFileInput.click();
 });
+
+let sigLastCompact = null, sigLastHas = null, sigLastPhone = null, sigLastUploadVisible = null, sigLayoutRunning = false, sigLayoutFrame = 0;
+function sigLayoutDropExtras() {
+  if (sigLayoutRunning || !sigUploadPane || !sigDropExtrasActions || !sigDropActions) return;
+  const compact = sigTouchCompact(), has = sigDrop.classList.contains("has-photo");
+  const phone = sigPhoneMQ.matches, uploadVisible = !sigUploadPane.classList.contains("hidden");
+  if (compact === sigLastCompact && has === sigLastHas && phone === sigLastPhone && uploadVisible === sigLastUploadVisible) return;
+  sigLayoutRunning = true; sigLastCompact = compact; sigLastHas = has; sigLastPhone = phone; sigLastUploadVisible = uploadVisible;
+  try {
+    if (sigUploadPane.classList.contains("touch-compact") !== compact) sigUploadPane.classList.toggle("touch-compact", compact);
+    if (compact) sigDrop.classList.remove("show-actions");
+    const host = compact && has ? sigDropExtrasActions : sigDropActions;
+    if (sigUploadButton.parentElement !== host) host.appendChild(sigUploadButton);
+    /* phones with an uploaded signature visible on the Upload tab: Reset / Remove join the upload-area buttons */
+    const inUpload = phone && has && uploadVisible;
+    if (inUpload) host.appendChild(sigActBreak); else sigActBreak.remove();
+    [sigResetBtn, sigRemoveBtn].forEach(b => (inUpload ? host : sigPhotoActions).appendChild(b));
+    sigPhotoActions.classList.toggle("ps-moved", inUpload);
+  } finally { sigLayoutRunning = false; }
+}
+new MutationObserver(sigLayoutDropExtras).observe(sigDrop, { attributes: true, attributeFilter: ["class"] });
+new MutationObserver(sigLayoutDropExtras).observe(sigUploadPane, { attributes: true, attributeFilter: ["class"] });
+const sigScheduleLayout = () => { cancelAnimationFrame(sigLayoutFrame); sigLayoutFrame = requestAnimationFrame(sigLayoutDropExtras); };
+window.addEventListener("resize", sigScheduleLayout); window.addEventListener("orientationchange", sigScheduleLayout);
+[sigNarrowMQ, sigTouchMQ, sigPhoneMQ].forEach(mq => (mq.addEventListener ? mq.addEventListener("change", sigLayoutDropExtras) : mq.addListener(sigLayoutDropExtras)));
+sigLayoutDropExtras();
 sigFileInput.addEventListener("change", e => {
   if (e.target.files && e.target.files[0]) loadSignatureFile(e.target.files[0]);
   e.target.value = ""; // permits selecting the same signature again

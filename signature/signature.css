@@ -3,6 +3,11 @@
       color-scheme: light
     }
 
+    html.dark,
+    body.dark {
+      color-scheme: dark
+    }
+
     body {
       margin: 0;
       padding: 0;
@@ -2773,8 +2778,6 @@
         transition: transform .2s
       }
 
-      .tl-menu:hover .tl-chev,
-      .tl-menu:focus-within .tl-chev,
       .tl-menu.open .tl-chev {
         transform: rotate(180deg)
       }
@@ -2791,8 +2794,6 @@
         z-index: 70
       }
 
-      .tl-menu:hover .tl-pop,
-      .tl-menu:focus-within .tl-pop,
       .tl-menu.open .tl-pop {
         opacity: 1;
         visibility: visible;
@@ -2825,12 +2826,17 @@
         transition: background .18s, transform .18s, color .18s
       }
 
-      .top-links .tl-card button:hover,
       .top-links .tl-card button:focus-visible {
         background: #fff1c2;
         color: #1f1f23;
-        transform: translateX(3px);
         outline: 0
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .top-links .tl-card button:hover {
+          background: #fff1c2;
+          color: #1f1f23;
+          outline: 0
+        }
       }
 
       .tl-item-ico {
@@ -2849,10 +2855,15 @@
         color: #e9e7e2
       }
 
-      body.dark .top-links .tl-card button:hover,
       body.dark .top-links .tl-card button:focus-visible {
         background: #3a3523;
         color: #fff
+      }
+      @media (hover: hover) and (pointer: fine) {
+        body.dark .top-links .tl-card button:hover {
+          background: #3a3523;
+          color: #fff
+        }
       }
 
       /* ---- uploaded photo: fill zone, hover overlay with actions ---- */
@@ -3042,3 +3053,177 @@ body.dark .sig-lock-ov { background: rgba(34, 35, 40, .92) }
 
 /* Reset / Remove: disabled until a signature is loaded (same look as the Photo Studio) */
 .photo-actions .photo-act:disabled, .photo-actions .photo-act:disabled:hover { opacity: .45; cursor: not-allowed; background: #d92d20; transform: none }
+
+/* ---- Touch layout (<= 1024px AND touch / no hover): action buttons under the upload area, no hover/tap overlay ---- */
+.drop-extras { display: none; }
+
+.src-pane.touch-compact { flex-direction: column; }
+.src-pane.touch-compact > .dropzone { flex: 1 1 auto; }
+
+.src-pane.touch-compact .drop-extras {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  align-items: center;
+  width: 100%;
+}
+
+.src-pane.touch-compact .drop-extras > :not([hidden]):not(:empty) { margin-top: 2px; }
+.src-pane.touch-compact .drop-extras [hidden] { display: none !important; }
+
+.src-pane.touch-compact .drop-extras-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  width: 100%;
+}
+
+/* no hover / tap / focus overlay over an uploaded signature */
+.src-pane.touch-compact .dropzone.has-photo .drop-actions,
+.src-pane.touch-compact .dropzone.has-photo:hover .drop-actions,
+.src-pane.touch-compact .dropzone.has-photo.show-actions .drop-actions,
+.src-pane.touch-compact .dropzone.has-photo:focus-within .drop-actions,
+.src-pane.touch-compact .dropzone.has-photo:has(:focus-visible) .drop-actions {
+  display: none !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+/* ---- Responsive navbar + drawer, coffee card (<= 1153px, adapted from Photo Studio) ---- */
+.nav-menu-slot, #navMenuBtn, #navDrawer, #navDrawerBackdrop { display: none }
+
+@media (max-width: 1153px) {
+  .app {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+  }
+
+  .app > .sidebar { display: none }
+
+  .sidebar > .premium { display: none }
+
+  .app > .premium {
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    align-items: center;
+    column-gap: 8px;
+    row-gap: 2px;
+    width: min(425px, calc(100% - 24px));
+    max-width: none;
+    margin: 18px auto 24px;
+    padding: 12px 14px;
+    text-align: left;
+    flex: 0 0 auto;
+    align-self: center;
+  }
+  .app > .premium .decoration { display: none }
+  .app > .premium h3 { grid-area: 1 / 1; margin: 0; font-size: 14px; white-space: nowrap }
+  .app > .premium .cup { grid-area: 1 / 2; justify-self: start; margin: 0; zoom: .6 }
+  .app > .premium p { grid-area: 2 / 1 / 3 / 3; margin: 0; max-width: none; font-size: 12px; line-height: 1.4; text-wrap: balance }
+  .app > .premium .upgrade { grid-area: 1 / 3 / 3 / 4; width: auto; margin: 0; padding: 9px 11px; font-size: 12px; white-space: nowrap }
+
+  .main {
+    flex: 1 0 auto;
+    width: 100%;
+  }
+
+  .app .topbar {
+    width: 100%;
+    height: auto;
+    min-height: 62px;
+    padding: 10px 20px;
+    justify-content: flex-start;
+    flex-wrap: nowrap;
+    gap: 12px;
+  }
+
+  .app .topbar.drawer-open { z-index: auto }
+
+  .topbar .brand {
+    margin: 0 auto 0 0;
+    padding: 0;
+    border: 0;
+    height: auto;
+    min-width: 0;
+    background: transparent;
+  }
+
+  .top-actions {
+    position: static;
+    right: auto;
+    flex: 0 0 auto;
+    gap: 10px;
+  }
+
+  .nav-menu-slot { display: block; width: 40px; height: 40px; flex: 0 0 40px }
+  #navMenuBtn { display: block; position: relative; width: 40px; height: 40px; flex: 0 0 auto; padding: 0; border: 0; border-radius: 10px; background: transparent; color: inherit; cursor: pointer }
+  #navMenuBtn .nm-bar { position: absolute; left: 9px; width: 22px; height: 2.5px; border-radius: 2px; background: currentColor; transition: transform .28s cubic-bezier(.4, 0, .2, 1), opacity .2s ease }
+  #navMenuBtn .nm-bar:nth-child(1) { top: 12px }
+  #navMenuBtn .nm-bar:nth-child(2) { top: 18.75px }
+  #navMenuBtn .nm-bar:nth-child(3) { top: 25.5px }
+  #navMenuBtn.pinned { position: fixed; top: 12px; left: 16px; z-index: 100002; color: #27272b }
+  body.dark #navMenuBtn.pinned { color: #f2f0eb }
+  #navMenuBtn.open .nm-bar:nth-child(1) { transform: translateY(6.75px) rotate(45deg) }
+  #navMenuBtn.open .nm-bar:nth-child(2) { opacity: 0; transform: scaleX(0) }
+  #navMenuBtn.open .nm-bar:nth-child(3) { transform: translateY(-6.75px) rotate(-45deg) }
+
+  #navDrawerBackdrop { display: block; position: fixed; inset: 0; z-index: 100000; background: rgba(0, 0, 0, .45); opacity: 0; visibility: hidden; transition: opacity .25s, visibility .25s }
+  #navDrawerBackdrop.open { opacity: 1; visibility: visible }
+  #navDrawer { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 100001; width: min(280px, 82vw); overflow-y: auto; padding: 64px 12px 18px; background: #fff; box-shadow: 4px 0 24px rgba(0, 0, 0, .18); transform: translateX(-100%); visibility: hidden; transition: transform .28s ease, visibility .28s }
+  body.dark #navDrawer { background: #202125 }
+  #navDrawer.open { transform: none; visibility: visible }
+
+  #navDrawer .top-links, #navDrawer .tl-menu { display: flex; flex-direction: column; align-items: stretch; position: static; width: 100%; height: auto; margin: 0; padding: 0; gap: 4px }
+  #navDrawer .tl-menu { gap: 0 }
+  #navDrawer .top-links { transform: translateY(-6px); opacity: .7; transition: transform .28s ease, opacity .25s ease }
+  #navDrawer.open .top-links { transform: translateY(6px); opacity: 1 }
+  #navDrawer .top-links button { display: flex; align-items: center; justify-content: flex-start; gap: 12px; width: 100%; min-height: 44px; height: auto; margin: 0; padding: 10px 12px; border: 0; box-shadow: none; transform: none; font-size: 15px }
+  #navDrawer .tl-ico, #navDrawer .tl-item-ico { display: block; width: 20px; height: 20px; flex: 0 0 auto }
+  #navDrawer .tl-chev { margin-left: auto; transition: transform .25s }
+  #navDrawer .tl-menu.open .tl-chev { transform: rotate(180deg) }
+  #navDrawer .tl-pop { display: grid; grid-template-rows: 0fr; position: static; width: 100%; margin: 0; padding: 0; opacity: 0; visibility: hidden; transform: none; pointer-events: auto; transition: grid-template-rows .25s, opacity .25s, visibility .25s }
+  #navDrawer .tl-menu.open .tl-pop { grid-template-rows: 1fr; opacity: 1; visibility: visible }
+  #navDrawer .tl-pop::before, #navDrawer .tl-pop::after { display: none }
+  #navDrawer .tl-card { display: block; position: static; min-width: 0; min-height: 0; overflow: hidden; margin: 0; padding: 0 0 0 20px; border: 0; box-shadow: none; background: transparent; transform: none }
+  #navDrawer button:focus-visible { outline-offset: -2px }
+
+  .site-footer { width: 100%; padding: 15px 20px }
+
+  .app #sigDropZone { position: relative; overflow: hidden }
+  .app .src-pane.touch-compact > #sigDropZone { flex-shrink: 0 }
+  #sigDropZone.has-photo,
+  .src-pane.touch-compact > #sigDropZone.has-photo { min-height: 240px }
+}
+
+/* phones: one upload-area button per row, single-line labels (same placement as Photo Studio) */
+.ps-act-break { display: none !important }
+@media (max-width: 480px) {
+  .app .topbar { padding: 8px 14px; gap: 10px; align-items: center }
+  .photo-actions.ps-moved { display: none !important }
+  #dropExtrasActions, #sigDropZone.has-photo .drop-actions { display: flex; flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: stretch; gap: 8px; width: 100% }
+  #sigDropZone.has-photo .drop-actions { align-content: center; padding: 12px }
+  :is(#dropExtrasActions, #sigDropZone.has-photo .drop-actions) > :is(#sigUploadButton, #sigResetBtn, #sigRemoveBtn) { flex: 1 1 100% !important; width: 100% !important; min-width: 0 !important; min-height: 44px; margin: 0; display: flex; align-items: center; justify-content: center; gap: 6px; white-space: nowrap; padding: 10px 14px; font-size: 13px }
+  :is(#dropExtrasActions, #sigDropZone.has-photo .drop-actions) > button svg { flex: 0 0 auto; margin: 0 }
+  :is(#dropExtrasActions, #sigDropZone.has-photo .drop-actions) > button[hidden] { display: none !important }
+}
+
+/* ---- brand logo (copied verbatim from Photo Studio) ---- */
+.brand-link { display: inline-flex; align-items: center; text-decoration: none; color: #252321; max-width: 100%; border-radius: 8px; transition: opacity .2s; }
+body.dark .brand-link { color: #ffd84d; }
+.brand-link:focus-visible { outline: 2px solid var(--yellow-deep); outline-offset: 3px; }
+.brand-logo { display: block; width: min(192px, 100%); height: auto; max-height: 54px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover { opacity: .82; }
+}
+
+@media (max-width: 1153px) {
+  .brand-logo { width: clamp(138px, 28vw, 180px); max-height: 44px; }
+  .topbar .brand { min-width: 0; }
+}
+
+@media (max-width: 480px) {
+  .brand-logo { width: clamp(114px, 38vw, 150px); max-height: 38px; }
+}
