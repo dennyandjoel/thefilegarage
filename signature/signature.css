@@ -3048,7 +3048,27 @@ body.dark .sig-lock-ov { background: rgba(34, 35, 40, .92) }
 .sig-lock-ico { width: 52px; height: 52px; border-radius: 16px; background: var(--yellow); color: #202124; display: flex; align-items: center; justify-content: center }
 .sig-lock-ico svg { width: 26px; height: 26px }
 .sig-lock-txt { margin: 0; font-size: 13px; font-weight: 700; line-height: 1.35; color: var(--ink); max-width: 240px }
-.png-fit-row .photo-act, .png-fit-row .photo-act:hover { background: var(--yellow); color: #252321; border-color: transparent; padding: 0 12px; min-height: 42px; font-size: 13px; box-shadow: none }
+.png-fit-row .photo-act,
+.png-fit-row .photo-act:hover,
+body.dark .png-fit-row .photo-act,
+body.dark .png-fit-row .photo-act:hover {
+  background: var(--yellow);
+  color: #252321;
+  border-color: transparent;
+  padding: 0 12px;
+  min-height: 42px;
+  font-size: 13px;
+  box-shadow: none;
+}
+.png-fit-row .photo-act:hover,
+body.dark .png-fit-row .photo-act:hover {
+  filter: brightness(1.04);
+}
+.png-fit-row .photo-act:focus-visible,
+body.dark .png-fit-row .photo-act:focus-visible {
+  outline: 2px solid var(--yellow-deep);
+  outline-offset: 2px;
+}
 .sig-lockable > .sig-lock-ov { grid-column: auto !important; grid-row: auto !important; top: 0; right: 0; bottom: 0; left: 0; width: auto; height: auto }
 
 /* Reset / Remove: disabled until a signature is loaded (same look as the Photo Studio) */
@@ -3226,4 +3246,28 @@ body.dark .brand-link { color: #ffd84d; }
 
 @media (max-width: 480px) {
   .brand-logo { width: clamp(114px, 38vw, 150px); max-height: 38px; }
+}
+
+/* ---- mobile hero: heading + mascot side by side, no subheading, "Studio" on new line (desktop/laptop untouched) ---- */
+.sig-mob-br { display: none; }
+
+@media (max-width: 760px) {
+  .sig-mob-br { display: initial; }
+  .hero { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; gap: 10px; min-height: auto; padding: 6px 4px 14px; }
+  .hero p { display: none; }
+  .hero-copy { flex: 1 1 auto; min-width: 0; width: auto; }
+  .hero .hero-copy h1 { font-size: clamp(24px, 6.4vw, 38px); line-height: 1.08; letter-spacing: -.8px; margin-bottom: 0; }
+  .mascot-scene { position: relative; right: auto; bottom: auto; flex: 0 0 auto; width: clamp(128px, 34vw, 185px); height: clamp(114px, 30vw, 160px); transform: none; margin: 0; }
+  .mascot-art { width: clamp(104px, 28vw, 152px); height: clamp(108px, 29vw, 156px); }
+  .blob { width: clamp(96px, 26vw, 145px); height: clamp(96px, 26vw, 145px); right: 10px; top: 4px; }
+  .blob::before { width: clamp(56px, 15vw, 85px); height: clamp(56px, 15vw, 85px); left: -28px; top: 38px; }
+}
+
+/* ---- equal width & height for Reset / Remove buttons on every viewport ---- */
+.photo-actions { align-items: stretch; }
+.photo-actions .photo-act { flex: 1 1 0%; min-width: 0; width: 0; height: auto; min-height: 44px; padding: 10px 14px; text-align: center; }
+
+@media (max-width: 480px) {
+  .photo-actions { flex-direction: column; align-items: stretch; gap: 10px; }
+  .photo-actions .photo-act { flex: 0 0 auto; width: 100%; min-height: 44px; height: auto; padding: 10px 14px; white-space: nowrap; }
 }
