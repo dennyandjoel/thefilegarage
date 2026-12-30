@@ -1327,16 +1327,107 @@
       camPopup.addEventListener('click', e => { if (e.target === camPopup) camPopup.classList.remove('on'); });
       fileInput.addEventListener('change', () => { const f = fileInput.files[0]; fileInput.value = ''; showFile(f); });
       let dragDepth = 0;                        /* dragenter / dragleave also fire for child elements */
-      dropzone.addEventListener('dragenter', e => { e.preventDefault(); dragDepth++; dropzone.classList.add('dragover'); });
-      dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('dragover'); });
+      /* coffee-pour drag effect, ported from tea.html */
+      const dragOverlay = document.getElementById('dragOverlay'), dragDrops = document.getElementById('dragDrops');
+      const dragFx = dragOverlay.querySelector('.drag-fx');
+      const NS = 'http://www.w3.org/2000/svg';
+      const IMPACT = { x: 258, y: 352 }, LIP = { x: 301, y: 133 };
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      function blob(cx, cy, base, n) {
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + rnd(-.05, .05);
+          const r = base * (i % 2 === 0 ? rnd(1.0, 1.45) : rnd(.72, .95));
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+        }
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const f = v => v.toFixed(1);
+        const m0 = mid(pts[n - 1], pts[0]);
+        let d = `M${f(m0[0])} ${f(m0[1])}`;
+        for (let i = 0; i < n; i++) {
+          const p = pts[i], m = mid(p, pts[(i + 1) % n]);
+          d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`;
+        }
+        return d + 'Z';
+      }
+      [['s1', 34], ['s2', 30], ['s3', 26]].forEach(([cls, n]) =>
+        dragOverlay.querySelector('.' + cls).setAttribute('d', blob(IMPACT.x, IMPACT.y, 100, n)));
+      const G = 1500;
+      function spawn(x, y, vx, vy, r, delay, color, fall) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+        c.setAttribute('fill', color); c.style.opacity = 0;
+        dragDrops.appendChild(c);
+        const T = (-vy + Math.sqrt(vy * vy + 2 * G * fall)) / G;
+        const N = 14, kf = [];
+        for (let i = 0; i <= N; i++) {
+          const t = T * i / N;
+          kf.push({ transform: `translate(${vx * t}px, ${vy * t + .5 * G * t * t}px)`, opacity: i === N ? 0 : 1 });
+        }
+        c.animate(kf, { duration: T * 1000, delay: delay * 1000, fill: 'forwards', easing: 'linear' });
+      }
+
+      function buildDroplets() {
+        dragDrops.replaceChildren();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const cols = ['#b8691a', '#cc8226', '#a3540f', '#e8a845', '#9a4d0c'];
+        // a few drips as the mug starts to tip
+        for (let i = 0; i < 5; i++)
+          spawn(LIP.x - rnd(0, 10), LIP.y - rnd(0, 8), -rnd(20, 70), rnd(-30, 20), rnd(2, 3.4), .72 + i * .045, '#a3540f', 240);
+        // the big impact splash, then smaller aftershocks while it keeps gushing
+        for (let i = 0; i < 50; i++) {
+          const first = i < 30;
+          const ang = -Math.PI / 2 + rnd(-1.1, 1.1);
+          const sp  = rnd(380, 820) * (first ? 1 : .7);
+          spawn(IMPACT.x + rnd(-14, 14), IMPACT.y, Math.cos(ang) * sp, Math.sin(ang) * sp,
+                rnd(2.5, 8), first ? rnd(1.1, 1.4) : rnd(1.4, 2.5), pick(cols), 50);
+        }
+      }
+      let dragFxTimer;
+      const psIsFileDrag = e => !!e.dataTransfer && (!e.dataTransfer.types || Array.from(e.dataTransfer.types).includes('Files'));
+      const psDragBlocked = () => psBusy || StudioCore.isScanning() || camView.classList.contains('on');
+      function playDragFx() {
+        clearTimeout(dragFxTimer);
+        if (dropzone.classList.contains('dragover') && !dropzone.classList.contains('drag-leaving')) return;
+        dropzone.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
+        /* wide, short boxes would crop the mug and floor: fit the whole stage and enlarge the flood */
+        const wide = dropzone.clientWidth / dropzone.clientHeight > 1.75;
+        dragFx.setAttribute('preserveAspectRatio', wide ? 'xMidYMid meet' : 'xMidYMid slice');
+        dragOverlay.style.setProperty('--drag-splat', wide ? '12' : '7');
+        void dragOverlay.offsetWidth;           /* restart the CSS animations */
+        buildDroplets();
+        dropzone.classList.add('dragover');
+      }
+      function stopDragFx(immediate, dropped) {
+        dragDepth = 0;
+        if (!dropzone.classList.contains('dragover')) return;
+        if (!immediate && dropzone.classList.contains('drag-leaving')) return;
+        clearTimeout(dragFxTimer);
+        const end = () => { dropzone.classList.remove('dragover', 'drag-leaving', 'drag-dropped'); dragDrops.replaceChildren(); };
+        if (immediate) return end();
+        dropzone.classList.toggle('drag-dropped', !!dropped);
+        dropzone.classList.add('drag-leaving');
+        dragFxTimer = setTimeout(end, dropped ? 350 : 500);
+      }
+      const psDragOver = e => {
+        e.preventDefault();
+        if (!psIsFileDrag(e)) return;
+        if (psDragBlocked()) stopDragFx(true); else playDragFx();
+      };
+      dropzone.addEventListener('dragenter', e => { if (psIsFileDrag(e)) dragDepth++; psDragOver(e); });
+      dropzone.addEventListener('dragover', psDragOver);
       dropzone.addEventListener('dragleave', e => {
         e.preventDefault();
+        if (!psIsFileDrag(e)) return;
         dragDepth = Math.max(0, dragDepth - 1);
-        if (!dragDepth) dropzone.classList.remove('dragover');
+        if (e.relatedTarget ? !dropzone.contains(e.relatedTarget) : !dragDepth) stopDragFx();
       });
+      window.addEventListener('drop', () => stopDragFx(false, true));
+      window.addEventListener('dragend', () => stopDragFx());
       dropzone.addEventListener('drop', e => {
         e.preventDefault();
-        dragDepth = 0; dropzone.classList.remove('dragover');
+        stopDragFx(false, true);
         if (psBusy || StudioCore.isScanning()) return;
         const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
         if (!file) return;
