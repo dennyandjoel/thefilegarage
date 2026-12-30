@@ -1,6 +1,9 @@
 (function () {
       let psExportKB = 230;
       let psPreset = null;
+      let psPresetSizeResult = null;   /* probe of a preset minimum: { key, status, targetKB } */
+      let psPresetProbeSeq = 0;
+      let psTooSmallWarnedKey = '';
       let psCountrySearchReset = null;
       let psResetPresetSelection = null;
       let psApplyEditedPhoto = null;
@@ -373,12 +376,79 @@
       /* rows that depend on the selected preset / export slider, not on the image itself */
       function psRefreshSize() {
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true || psUploadedKB === null) return;
-        const target = psExportKB;
-        if (!psActivePreset() || !target) { psPill(psPills.size, 'info', psUploadedKB + ' KB'); return; }
-        const shown = psUploadedKB + ' KB \u2192 ' + target + ' KB';
-        if (psManualOn()) { psPill(psPills.size, 'pass', shown); return; }   /* Manual: always the green tick + target */
-        const maxKB = presetCapKB(psPreset);                          /* upper bound of the preset's size range */
-        psPill(psPills.size, 'pass', maxKB === null ? shown : shown + ' (limit ' + maxKB + ' KB)');
+        if (!psActivePreset()) { psPill(psPills.size, 'info', psUploadedKB + ' KB'); return; }
+        const arrow = psUploadedKB + ' KB \u2192 ';
+        if (psManualOn()) { psPill(psPills.size, 'pass', arrow + psEffectiveTargetKB() + ' KB'); return; }   /* Manual: always the green tick + target */
+        const { minKB, maxKB } = presetSizeBounds(psPreset);
+        if (maxKB === null) { psPill(psPills.size, 'info', psUploadedKB + ' KB'); return; }
+        const limit = ' KB (limit ' + maxKB + ' KB)';
+        if (minKB === null || psUploadedKB >= minKB) { psPill(psPills.size, 'pass', arrow + psEffectiveTargetKB() + limit); return; }
+        const probe = psPresetSizeResult;
+        if (probe && probe.key === psProbeKey() && probe.status === 'ok') psPill(psPills.size, 'pass', arrow + probe.targetKB + limit);
+        else if (probe && probe.key === psProbeKey() && probe.status === 'small') psPill(psPills.size, 'fail', psUploadedKB + ' KB (min ' + minKB + ' KB)');
+        else psPill(psPills.size, 'info', psUploadedKB + ' KB');
+        psProbeMinSize();
+      }
+      /* target KB shared by the size row and the export */
+      function psEffectiveTargetKB() {
+        const own = psUploadedKB === null ? Infinity : psUploadedKB;
+        if (psManualOn()) {
+          const target = psExportKB || 230;
+          const fmt = psFormatDd ? (psFormatDd.dataset.value || psFormatDd.querySelector('.dd-label').textContent || '') : '';
+          if (fmt.startsWith('BMP') || fmt.startsWith('TIFF')) return target;
+          if (fmt.startsWith('PNG')) {
+            const isOrigPng = /^data:image\/png/i.test(StudioCore.getOriginalPhotoSrc() || '');
+            return isOrigPng ? Math.min(target, own) : target;
+          }
+          return Math.min(target, own);
+        }
+        if (!psPreset) return Math.min(psExportKB || 230, own);
+        const { minKB, maxKB } = presetSizeBounds(psPreset);
+        if (maxKB === null) return psExportKB || 230;
+        if (minKB === null || own >= minKB) return Math.min(own, maxKB);
+        const probe = psPresetSizeResult;
+        if (probe && probe.status === 'ok' && probe.key === psProbeKey()) return probe.targetKB;
+        return Math.min(maxKB, minKB + psMinNudge(minKB, maxKB));   /* probe not in yet: core gets as close as it can */
+      }
+      function psMinNudge(minKB, maxKB) { return minKB < maxKB ? Math.max(2, Math.min(10, Math.round((maxKB - minKB) * 0.05))) : 0; }
+      /* everything that changes the encoded size */
+      function psProbeKey() {
+        return JSON.stringify([psPreset && psPreset.value, psPreset && psPreset.size, psUploadedKB, psTarget().hex,
+          nbSwitch.classList.contains('on'), psStampText(), StudioCore.getBaseImageSrc()]);
+      }
+      let psProbingKey = '';
+      async function psProbeMinSize() {
+        if (psBusy || StudioCore.isScanning()) return;
+        const key = psProbeKey();
+        if (psPresetSizeResult && psPresetSizeResult.key === key) { psWarnTooSmall(); return; }
+        if (psProbingKey === key) return;
+        psProbingKey = key;
+        const seq = ++psPresetProbeSeq;
+        await new Promise(resolve => setTimeout(resolve, 150));   /* lets a backdrop job start, and typing settle */
+        const stale = () => seq !== psPresetProbeSeq || psBusy || StudioCore.isScanning() || psManualOn() || !psPreset || psProbeKey() !== key;
+        try {
+          if (stale()) return;
+          const { minKB, maxKB } = presetSizeBounds(psPreset), px = StudioCore.getPresetPixelSize(psPreset);
+          const canvas = await StudioCore.buildExportCanvas({ width: px.width, height: px.height,
+            src: StudioCore.getBaseImageSrc() || filePreview.getAttribute('src'), target: psTarget(), isPng: false,
+            stamp: Object.assign({ enabled: nbSwitch.classList.contains('on') }, psStampText()) });
+          const bytes = (await StudioCore.canvasToBlobAsync(canvas, 'image/jpeg', 0.98)).size;
+          if (stale()) return;
+          psPresetSizeResult = bytes >= minKB * 1024
+            ? { key, status: 'ok', targetKB: Math.min(Math.ceil(bytes / 1024), maxKB, minKB + psMinNudge(minKB, maxKB)) }
+            : { key, status: 'small', targetKB: null };
+          psRefreshSize();
+        } catch (err) { console.warn('[Studio] size probe failed', err); }
+        finally { if (seq === psPresetProbeSeq) psProbingKey = ''; }
+      }
+      /* once per preset + photo */
+      function psWarnTooSmall() {
+        if (psPresetSizeResult.status !== 'small') return;
+        const warned = psPreset.value + '|' + psUploadedKB;
+        if (psTooSmallWarnedKey === warned) return;
+        psTooSmallWarnedKey = warned;
+        const { minKB, maxKB } = presetSizeBounds(psPreset);
+        showPopup('Uploaded image size (' + psUploadedKB + ' KB) is too small for this preset (requires ' + minKB + ' KB \u2013 ' + maxKB + ' KB). Please upload a larger photo or choose another preset.');
       }
       function psRefreshDim() {
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true) return;
@@ -388,6 +458,7 @@
       }
       /* changing country/category/preset never re-scans the face: only size, dimensions, background and guide refresh */
       function psRefreshChecks() {
+        syncActionButtons();
         psUpdateCropGuide();
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true) return;
         psRefreshSize(); psRefreshDim();
@@ -413,9 +484,10 @@
       function psRevealDropzone() {
         if (window.innerWidth > 1153) return;
         const r = dropzone.getBoundingClientRect();
-        if (r.top < 0 || r.bottom > window.innerHeight) dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        /* 12px margin: even slight clipping scrolls the preview into view */
+        if (r.top < 12 || r.bottom > window.innerHeight - 12) dropzone.scrollIntoView({ behavior: 'smooth', block: 'center' });
       }
-      function psShowWait() { soText.textContent = 'Please wait...'; scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden'); syncBusyOverlayState(); psRevealDropzone(); }
+      function psShowWait(text = 'Please wait...') { soText.textContent = text; scannerLaser.classList.remove('hidden'); scanningOverlay.classList.remove('hidden'); syncBusyOverlayState(); psRevealDropzone(); }
       function psHideWait() { scannerLaser.classList.add('hidden'); scanningOverlay.classList.add('hidden'); soText.textContent = 'Analysing...'; syncBusyOverlayState(); }
       window.addEventListener('ps:bgstatus', e => { if (psBusy) soText.textContent = e.detail; });   /* modnet.js progress */
       function psOnScanStart() {
@@ -483,6 +555,9 @@
       const psResetPhotoBtn = document.getElementById('resetPhotoBtn');
       const psRemovePhotoBtn = document.getElementById('removePhotoBtn');
       const psEditPhotoBtn = document.getElementById('editPhotoBtn');
+      function psHasEdits() {
+        return psEditedSrc !== null || psPreset !== null || psManualOn() || nbSwitch.classList.contains('on') || filePreview.getAttribute('data-bg-replaced') === 'true';
+      }
       function syncActionButtons() {
         const busy = psBusy || StudioCore.isScanning();
         uploadButton.disabled = busy; cameraButton.disabled = busy; psEditPhotoBtn.disabled = busy;
@@ -491,7 +566,7 @@
         const photoReady = StudioCore.hasPhoto() && !StudioCore.isScanning() && !psBusy;   /* also locked while "Please wait..." runs */
         const passed = photoReady && StudioCore.getFaceDetected() === true;
         psDownloadBtn.disabled = !passed;
-        psResetPhotoBtn.disabled = !passed;
+        psResetPhotoBtn.disabled = !(passed && psHasEdits());
         psRemovePhotoBtn.disabled = !photoReady;
         /* stays visible (disabled) during background removal so the button row does not jump */
         psEditPhotoBtn.hidden = !(passed || (psBusy && StudioCore.hasPhoto() && StudioCore.getFaceDetected() === true));
@@ -543,6 +618,22 @@
       mWidth.step = 'any'; mHeight.step = 'any';
       mWidth.addEventListener('input', () => { psCanon.w = psToPx(mWidth.value, psUnit); psRefreshChecks(); psScheduleExportBounds(); });
       mHeight.addEventListener('input', () => { psCanon.h = psToPx(mHeight.value, psUnit); psRefreshChecks(); psScheduleExportBounds(); });
+      document.querySelectorAll('.num-wrap .num-btn').forEach(btn => btn.addEventListener('click', () => {
+        const inp = document.getElementById(btn.dataset.target);
+        if (!inp) return;
+        const dir = Number(btn.dataset.dir) || 0;
+        const step = psUnit === 'in' ? 0.1 : 1;
+        const minVal = psUnit === 'px' ? 1
+          : psUnit === 'in' ? Math.ceil((1 / PS_DPI) * 100) / 100
+          : psUnit === 'mm' ? Math.ceil((25.4 / PS_DPI) * 100) / 100
+          : Math.ceil((2.54 / PS_DPI) * 100) / 100;
+        const parsed = parseFloat(inp.value);
+        const cur = Number.isFinite(parsed) ? parsed : psFromPx(inp === mWidth ? psCanon.w : psCanon.h, psUnit);
+        const raw = Math.max(minVal, cur + dir * step);
+        const next = psUnit === 'px' ? Math.round(raw) : +raw.toFixed(2);
+        inp.value = String(next);
+        inp.dispatchEvent(new Event('input', { bubbles: true }));
+      }));
       document.querySelectorAll('.unit-btn').forEach(btn => btn.addEventListener('click', () => {
         const nu = btn.dataset.unit;
         document.querySelectorAll('.unit-btn').forEach(b => { const on = b === btn; b.classList.toggle('selected', on); b.setAttribute('aria-checked', String(on)); });
@@ -573,7 +664,7 @@
       const psSetScale = (a, b) => { const s = exBox.querySelectorAll('.ex-scale span'); if (s[0]) s[0].textContent = a + ' KB'; if (s[1]) s[1].textContent = b + ' KB'; };
       function psRestoreExportDefaults() {
         clearTimeout(psBoundsTimer); psBoundsSeq++;
-        exRange.min = 10; exRange.max = 500; exRange.step = 10;
+        exRange.min = 10; exRange.max = 500; exRange.step = 1;
         exRange.disabled = false; exRange.removeAttribute('disabled');
         exRange.value = Math.min(500, Math.max(10, +exRange.value || 230));
         psSetScale(10, 500); psSetExportHint(''); exPaint(); psRefreshSize();
@@ -583,7 +674,7 @@
         minKB = Math.max(1, Math.round(minKB)); maxKB = Math.max(minKB, Math.round(maxKB));
         if (fixed) maxKB = minKB;
         exRange.min = minKB; exRange.max = maxKB;
-        exRange.step = fixed || maxKB - minKB < 50 ? 1 : (maxKB - minKB < 500 ? 5 : 10);
+        exRange.step = 1;
         exRange.disabled = !!fixed;
         if (fixed) exRange.setAttribute('disabled', ''); else exRange.removeAttribute('disabled');
         exRange.value = fixed ? minKB : Math.min(maxKB, Math.max(minKB, +exRange.value || minKB));
@@ -593,26 +684,15 @@
       async function psBuildExportCanvas(w, h, isPng) {
         const src = StudioCore.getBaseImageSrc() || filePreview.getAttribute('src');
         if (!StudioCore.hasPhoto() || !src) return null;
-        let img; try { img = await StudioCore.loadImageAsync(src); } catch (_) { return null; }
-        const c = document.createElement('canvas'); c.width = w; c.height = h;
-        const ctx = c.getContext('2d'); if (!ctx) return null;
-        const t = psManualTarget();
-        if (t.hex !== 'transparent') { ctx.fillStyle = t.hex; ctx.fillRect(0, 0, w, h); }
-        else if (!isPng) { ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h); }
-        ctx.drawImage(img, 0, 0, w, h);
-        if (nbSwitch.classList.contains('on')) {
-          const barH = Math.round(h * 0.11), st = psStampText();
-          ctx.fillStyle = 'rgba(255,255,255,0.95)'; ctx.fillRect(0, h - barH, w, barH);
-          ctx.strokeStyle = '#cbd5e1'; ctx.beginPath(); ctx.moveTo(0, h - barH); ctx.lineTo(w, h - barH); ctx.stroke();
-          ctx.fillStyle = '#020617'; ctx.textAlign = 'center';
-          ctx.font = 'bold ' + Math.round(w * 0.055) + 'px sans-serif'; ctx.fillText(st.name, w / 2, h - barH * 0.52);
-          ctx.font = 'bold ' + Math.round(w * 0.045) + 'px sans-serif'; ctx.fillText(st.dateText, w / 2, h - barH * 0.16);
-        }
-        return c;
+        try {
+          return await StudioCore.buildExportCanvas({ width: w, height: h, src, target: psManualTarget(), isPng,
+            stamp: Object.assign({ enabled: nbSwitch.classList.contains('on') }, psStampText()) });
+        } catch (_) { return null; }
       }
       async function psUpdateExportBounds() {
-        if (!psManualOn()) return;
+        if (!psManualOn() || psBusy || StudioCore.isScanning()) return;
         const seq = ++psBoundsSeq;
+        const stale = () => seq !== psBoundsSeq || !psManualOn() || psBusy || StudioCore.isScanning();
         try {
           const w = Math.round(psCanon.w), h = Math.round(psCanon.h);
           if (w < 1 || h < 1 || w > StudioCore.MAX_EXPORT_EDGE || h > StudioCore.MAX_EXPORT_EDGE || w * h > StudioCore.MAX_EXPORT_PIXELS) return;   /* invalid size: keep the last bounds */
@@ -624,39 +704,58 @@
             : "Adjusts JPEG quality within this dimension's size range.");
           if (isBmp) { psApplyExportBounds(kb(54 + Math.ceil((w * 3) / 4) * 4 * h), 0, true); return; }
           if (isTiff) { psApplyExportBounds(kb(8 + w * h * 3 + 172), 0, true); return; }
-          const canvas = await psBuildExportCanvas(w, h, isPng);
-          if (seq !== psBoundsSeq || !psManualOn()) return;
+          const canProbeCanvas = w * h <= 4000000;   /* keep bounds preview responsive on huge dimensions */
+          const canvas = canProbeCanvas ? await psBuildExportCanvas(w, h, isPng) : null;
+          if (stale()) return;
           if (isPng) {
             let hiP = kb(w * h * 1.5), loP = kb(w * h * 0.4);             /* estimate until a photo is loaded */
             if (canvas) {
               try {
-                const bLo = await StudioCore.canvasToBlobAsync(StudioCore.quantizeCanvasForPng(canvas, 3), 'image/png');   /* fewest colours */
-                if (seq !== psBoundsSeq || !psManualOn()) return;
-                const bHi = await StudioCore.canvasToBlobAsync(canvas, 'image/png');                              /* lossless */
-                loP = kb(bLo.size); hiP = kb(bHi.size);
+                await new Promise(resolve => setTimeout(resolve, 0));
+                if (stale()) return;
+                const bLo = await StudioCore.canvasToBlobAsync(StudioCore.quantizeCanvasForPng(canvas, 5), 'image/png');   /* 5-bit floor */
+                if (stale()) return;
+                await new Promise(resolve => setTimeout(resolve, 0));
+                if (stale()) return;
+                const bHi = await StudioCore.canvasToBlobAsync(canvas, 'image/png');                              /* lossless 8-bit */
+                loP = Math.max(1, Math.floor(bLo.size / 1024));
+                hiP = Math.max(loP, Math.ceil(bHi.size / 1024));
               } catch (_) { /* keep estimate */ }
-              if (seq !== psBoundsSeq || !psManualOn()) return;
+              if (stale()) return;
             }
             if (loP < hiP) psApplyExportBounds(loP, hiP, false);
             else { psApplyExportBounds(hiP, hiP, true); psSetExportHint('PNG size is fixed for these dimensions \u2014 no smaller color depth is available.'); }
             return;
           }
-          let lo = kb(w * h * 0.03), hi = kb(w * h * 1.2);                /* pixel-area estimate */
+          let lo = kb(w * h * 0.03), hi = Math.max(lo, kb(w * h * 1.2));  /* pixel-area estimate */
           if (canvas) {
             try {
+              await new Promise(resolve => setTimeout(resolve, 0));
+              if (stale()) return;
               const bLo = await StudioCore.canvasToBlobAsync(canvas, 'image/jpeg', 0.05);
-              if (seq !== psBoundsSeq || !psManualOn()) return;
+              if (stale()) return;
               const bHi = await StudioCore.canvasToBlobAsync(canvas, 'image/jpeg', 0.98);
-              lo = kb(bLo.size); hi = kb(bHi.size);
+              lo = Math.max(1, Math.floor(bLo.size / 1024));
+              hi = Math.max(lo, Math.ceil(bHi.size / 1024));
             } catch (_) { /* keep estimate */ }
-            if (seq !== psBoundsSeq || !psManualOn()) return;
+            if (stale()) return;
           }
-          psApplyExportBounds(lo, Math.max(lo, hi), false);
+          if (psUploadedKB !== null) {
+            const cappedHi = Math.max(lo, Math.min(hi, psUploadedKB));
+            if (lo > psUploadedKB) {
+              psSetExportHint('Minimum JPEG size at these dimensions exceeds your original (' + psUploadedKB + ' KB).');
+            } else if (psUploadedKB < hi) {
+              psSetExportHint('Capped at uploaded size (' + psUploadedKB + ' KB) \u2014 JPEG cannot gain detail above original size.');
+            }
+            psApplyExportBounds(lo, cappedHi, lo >= cappedHi);
+          } else {
+            psApplyExportBounds(lo, hi, lo >= hi);
+          }
         } catch (_) { /* keep current bounds */ }
       }
       function psScheduleExportBounds() {
         if (!psManualOn()) return;
-        clearTimeout(psBoundsTimer); psBoundsTimer = setTimeout(psUpdateExportBounds, 250);
+        clearTimeout(psBoundsTimer); psBoundsTimer = setTimeout(psUpdateExportBounds, 350);
       }
       /* Manual ON: start from the photo's own size (600 x 600 only when there is no photo) */
       function psInitManualDims() {
@@ -667,30 +766,38 @@
       }
       function psTarget() { return psManualOn() ? psManualTarget() : psRequiredBg((psPreset || {}).bg); }
 
-      function psApplyBackdrop(hex) {
+      const PS_COLOR_MIN_MS = 900;          /* keeps the laser + label readable on cached colour changes */
+      function psApplyBackdrop(hex, options) {
+        const statusText = options && (options.statusText || (options.colorOnly ? 'Changing background' : ''));
         if (!StudioCore.hasPhoto() || StudioCore.isScanning() || StudioCore.getFaceDetected() !== true) return;
         const seq = ++psBgSeq;
         psSentHex = hex;
         psBusy = true;
         syncActionButtons();
-        psShowWait();
+        psShowWait(statusText || undefined);
+        const shownAt = performance.now();
         StudioCore.applyLocalBgRemoval(hex, async (ok, err) => {
           if (seq !== psBgSeq) return;
           if (ok) {
             /* keep "Please wait..." up until the new image can actually paint */
             try { await filePreview.decode(); } catch (_) { /* fall through */ }
             if (seq !== psBgSeq) return;
-            soText.textContent = 'Removing background 100%';
-            await new Promise(resolve => setTimeout(resolve, 180));   /* let 100% paint */
+            soText.textContent = statusText || 'Removing background 100%';
+            const hold = statusText ? Math.max(180, PS_COLOR_MIN_MS - (performance.now() - shownAt)) : 180;
+            await new Promise(resolve => setTimeout(resolve, hold));   /* let the label paint */
             if (seq !== psBgSeq) return;
           }
           psBusy = false;
           psHideWait();
           syncActionButtons();
           if (ok) {
+            psRefreshSize();
             psUpdateCropGuide();
             StudioCore.analyzeImageBackground(true);
-            psScheduleExportBounds();
+            if (psManualOn()) {
+              clearTimeout(psBoundsTimer);
+              psUpdateExportBounds();
+            }
             return;
           }
           psBgSeq++;
@@ -700,23 +807,24 @@
           showPopup(offline
             ? 'Internet connection was lost while downloading the background removal model. Your photo and settings have been restored\u2014please reconnect and try again.'
             : 'Background removal could not be completed. Your photo and settings have been restored.');
-        }, psEditedSrc || undefined);   /* third argument: cut out / re-colour the edited photo, not the untouched original */
+        }, psEditedSrc || undefined, statusText ? { statusText } : undefined);   /* third argument: cut out / re-colour the edited photo, not the untouched original */
       }
-      psFormatDd.addEventListener('click', e => { if (e.target.closest('.country-option')) psScheduleExportBounds(); });
+      psFormatDd.addEventListener('click', e => { if (e.target.closest('.country-option')) { psRefreshSize(); psScheduleExportBounds(); } });
+      const PS_COLOR_CHANGE = { colorOnly: true, statusText: 'Changing background' };
       let psColorTimer = 0, psSentHex = '';     /* psSentHex: last backdrop requested, to avoid input + change double-firing */
       psBackdropDd.addEventListener('click', e => {
         const opt = e.target.closest('.country-option');
         if (!opt || !psManualOn()) return;
         if (opt.dataset.value.startsWith('Custom')) {
           /* already Custom: re-apply the current colour (an unchanged pick fires no event) */
-          if ((psBackdropDd.dataset.value || '').startsWith('Custom')) psApplyBackdrop(psBackdropColor.value);
+          if ((psBackdropDd.dataset.value || '').startsWith('Custom')) psApplyBackdrop(psBackdropColor.value, PS_COLOR_CHANGE);
           return;
         }
-        psApplyBackdrop(psManualTarget().hex);
+        psApplyBackdrop(psManualTarget().hex, PS_COLOR_CHANGE);
       });
       const psSendColor = () => {
         clearTimeout(psColorTimer);
-        if (psManualOn() && psBackdropColor.value !== psSentHex) psApplyBackdrop(psBackdropColor.value);
+        if (psManualOn() && psBackdropColor.value !== psSentHex) psApplyBackdrop(psBackdropColor.value, PS_COLOR_CHANGE);
       };
       psBackdropColor.addEventListener('input', () => {
         clearTimeout(psColorTimer);
@@ -761,29 +869,33 @@
         if (nbSwitch.disabled || psStampForced) return;   /* NEET UG: bar stays on */
         psSetNameBar(!nbSwitch.classList.contains('on'));
         psSyncStamp();
+        syncActionButtons();
+        psRefreshSize();
         psScheduleExportBounds();
       });
-      nbName.addEventListener('input', psSyncStamp);
-      nbDate.addEventListener('input', psSyncStamp); nbDate.addEventListener('change', psSyncStamp);
-      nbPick.addEventListener('change', psSyncStamp);
+      nbName.addEventListener('input', () => { psSyncStamp(); psRefreshSize(); });
+      ['input', 'change'].forEach(type => nbDate.addEventListener(type, () => { psSyncStamp(); psRefreshSize(); }));
+      nbPick.addEventListener('change', () => { psSyncStamp(); psRefreshSize(); });
       /* Manual ON: backdrop -> Transparent (cached cutout, one model run at most).
          Manual OFF: cache stays; preset -> its backdrop from cache, no preset -> original photo back. */
       manualSwitch.addEventListener('click', async () => {
         psToggleManual();
-        if (psManualOn()) { psInitManualDims(); psUpdateExportBounds(); } else psRestoreExportDefaults();
+        if (psManualOn()) psInitManualDims(); else psRestoreExportDefaults();
         psSyncStampLock();
         psRefreshChecks();
         if (psManualOn()) {
           psSetBackdropTransparent();
           psApplyBackdrop('transparent');
+          psUpdateExportBounds();
           return;
         }
         if (psPreset) { psApplyBackdrop(psRequiredBg(psPreset.bg).hex); return; }
         if (!StudioCore.getOriginalPhotoSrc()) return;
         const seq = ++psBgSeq;
         StudioCore.cancelPendingBackdrop();       /* drop any in-flight composite; the cutout cache is kept */
-        psBusy = false; psHideWait(); syncActionButtons();
+        psBusy = false; psHideWait();
         filePreview.removeAttribute('data-bg-replaced');
+        syncActionButtons();
         const restoreSrc = psEditedSrc || StudioCore.getOriginalPhotoSrc();
         StudioCore.restoreBaseImage(restoreSrc);
         try { await psWaitForImage(filePreview, restoreSrc); } catch (_) { return; }
@@ -795,6 +907,7 @@
       });
 
       function psOnPresetApplied(p) {
+        psTooSmallWarnedKey = '';
         psSyncStampLock();
         psRefreshChecks();
         if (!psManualOn()) psApplyBackdrop(psRequiredBg(p.bg).hex);
@@ -808,6 +921,7 @@
 
       /* edit modal glue (the modal itself lives in the last block of this file) */
       function psClearEdit() {
+        psTooSmallWarnedKey = ''; psPresetSizeResult = null;   /* new upload, revert, remove */
         psEditedSrc = null; psReapplyBackdrop = false;
         if (psResetEditState) psResetEditState();
       }
@@ -817,6 +931,7 @@
         psResetEngineState();          /* clears the cutout cache + old scan results (the geometry changed) */
         psBgSeq++; psHideWait(); psBusy = false; syncActionButtons();
         psEditedSrc = isOriginal ? null : dataUrl;
+        psTooSmallWarnedKey = ''; psPresetSizeResult = null;
         StudioCore.setBaseImageSrc(dataUrl); psUploadedKB = StudioCore.dataUrlSizeKB(dataUrl);
         filePreview.removeAttribute('data-bg-replaced');
         try { await psWaitForImage(filePreview, dataUrl); } catch (_) { showPopup('Could not apply the edit. Please try again.'); syncActionButtons(); return; }
@@ -836,7 +951,8 @@
         isCustomActive: psManualOn,
         getCustomSize: () => ({ width: Math.round(psCanon.w), height: Math.round(psCanon.h) }), /* always px */
         getExportOptions: () => ({
-          targetKB: psExportKB || 230,
+          targetKB: psEffectiveTargetKB(),
+          minKB: !psManualOn() && psPreset ? presetSizeBounds(psPreset).minKB : null,
           format: psFormatDd.dataset.value || psFormatDd.querySelector('.dd-label').textContent,
           bgLabel: psTarget().label,
           stamp: Object.assign({ enabled: nbSwitch.classList.contains('on') }, psStampText())
@@ -1495,7 +1611,7 @@
           document.getElementById('cbReplyTitle').textContent = accepted ? 'Yum! Best. Human. Ever.' : 'Respect the discipline!';
           document.getElementById('cbReplyText').textContent = accepted
             ? 'Cookie jar refilled. Your settings are safe with us, crumbs and all.'
-            : 'More cookies for the beaver then. We\u2019ll keep the jar sealed. Stay strong!';
+            : 'More cookies for the Philo then. We\u2019ll keep the jar sealed. Stay strong!';
           if (ask.contains(document.activeElement)) document.activeElement.blur();
           ask.inert = true;
           ask.classList.add('off'); ask.setAttribute('aria-hidden', 'true');
@@ -1721,13 +1837,6 @@
 
   function applyPreset(p) {
     psPreset = p;
-    const cap = presetCapKB(p);
-    if (cap !== null) {
-      const min = +exRange.min, max = +exRange.max, step = +exRange.step || 1;
-      const v = Math.min(max, Math.max(min, Math.round(cap / step) * step));
-      exRange.value = v;
-      exPaint();
-    }
     psOnPresetApplied(p);
   }
 

@@ -73,7 +73,9 @@ const StudioCore = {
     quantizeCanvasForPng: (...args) => quantizeCanvasForPng(...args),
     canvasToBlobAsync: (...args) => canvasToBlobAsync(...args),
     parseAspectFromPreset: (...args) => parseAspectFromPreset(...args),
-    runProcessImage: (...args) => runProcessImage(...args)
+    runProcessImage: (...args) => runProcessImage(...args),
+    getPresetPixelSize: (...args) => getPresetPixelSize(...args),
+    buildExportCanvas: (...args) => buildExportCanvas(...args)
 };
 
 // ---- engine state ----
@@ -1292,7 +1294,8 @@ function loadImageAsync(src) {
     });
 }
 
-async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
+async function applyLocalBgRemoval(targetHex, onDone, sourceOverride, options) {
+    const statusText = options && options.statusText;
     const img = StudioCore.image();
     const sourceSrc = sourceOverride || originalPhotoSrc || (img && img.src);
     if (!sourceSrc) {
@@ -1309,7 +1312,7 @@ async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
         if (cutoutImg && cutoutForSrc === sourceSrc) {
             // Reuse the cached transparent subject — no model run for a color-only change.
             subjectImg = cutoutImg;
-            status("Please wait...");
+            status(statusText || "Please wait...");
             await pause();
             if (requestId !== bgRequestSeq) return;
             console.info("[BgRemoval] local background-color composite; reused cached cutout");
@@ -1349,7 +1352,7 @@ async function applyLocalBgRemoval(targetHex, onDone, sourceOverride) {
         img.src = bgCompositeUrl;
         baseImageSrc = bgCompositeUrl;
         img.setAttribute("data-bg-replaced", "true");
-        status("Removing background 100%");
+        status(statusText || "Removing background 100%");
         await pause();
         // Revoked after the pause so a load of the old URL that just started can finish.
         if (previousUrl) URL.revokeObjectURL(previousUrl);
@@ -1508,23 +1511,54 @@ function triggerBlobDownload(blob, filename) {
     }, 60000);
 }
 
-// PNG size control: keep only `colorBits` bits per RGB channel (levels are spread back over 0-255 so
-// white stays white). Fewer distinct colours -> smaller PNG. Fully transparent pixels are left alone.
+// PNG size control: keep `colorBits` bits per RGB channel with Floyd-Steinberg error-diffusion
+// dithering (levels spread across 0-255 so white stays white). Fully transparent pixels are
+// preserved untouched without diffusing error into or out of them.
 // Returns a new canvas; colorBits >= 8 returns the original canvas untouched (lossless).
 function quantizeCanvasForPng(canvas, colorBits) {
     if (colorBits >= 8) return canvas;
-    const bits = Math.max(1, Math.round(colorBits)), shift = 8 - bits, maxLevel = (1 << bits) - 1;
+    const bits = Math.max(1, Math.round(colorBits));
+    const maxLevel = (1 << bits) - 1;
+    const scale = maxLevel / 255;
+    const invScale = 255 / maxLevel;
     const out = document.createElement("canvas");
-    out.width = canvas.width; out.height = canvas.height;
+    const w = canvas.width, h = canvas.height;
+    out.width = w; out.height = h;
     const octx = out.getContext("2d");
     octx.drawImage(canvas, 0, 0);
-    const img = octx.getImageData(0, 0, out.width, out.height), d = img.data;
-    const lut = new Uint8Array(256);
-    for (let v = 0; v < 256; v++) lut[v] = Math.round(((v >> shift) * 255) / maxLevel);
-    for (let i = 0; i < d.length; i += 4) {
-        if (d[i + 3] === 0) continue;
-        d[i] = lut[d[i]]; d[i + 1] = lut[d[i + 1]]; d[i + 2] = lut[d[i + 2]];
+    const img = octx.getImageData(0, 0, w, h), d = img.data;
+
+    let errCurr = new Float32Array(w * 3);
+    let errNext = new Float32Array(w * 3);
+
+    for (let y = 0; y < h; y++) {
+        errNext.fill(0);
+        const rowOff = y * w;
+        for (let x = 0; x < w; x++) {
+            const pIdx = (rowOff + x) * 4;
+            if (d[pIdx + 3] === 0) continue;
+
+            const eIdx = x * 3;
+            const hasRight = x + 1 < w && d[pIdx + 7] !== 0;
+            const hasDown = y + 1 < h;
+            const hasDownLeft = hasDown && x > 0 && d[(rowOff + w + x - 1) * 4 + 3] !== 0;
+            const hasDownMid = hasDown && d[(rowOff + w + x) * 4 + 3] !== 0;
+            const hasDownRight = hasDown && x + 1 < w && d[(rowOff + w + x + 1) * 4 + 3] !== 0;
+
+            for (let c = 0; c < 3; c++) {
+                const oldVal = Math.max(0, Math.min(255, d[pIdx + c] + errCurr[eIdx + c]));
+                const qVal = Math.round(Math.round(oldVal * scale) * invScale);
+                d[pIdx + c] = qVal;
+                const err = oldVal - qVal;
+                if (hasRight) errCurr[eIdx + 3 + c] += err * (7 / 16);
+                if (hasDownLeft) errNext[eIdx - 3 + c] += err * (3 / 16);
+                if (hasDownMid) errNext[eIdx + c] += err * (5 / 16);
+                if (hasDownRight) errNext[eIdx + 3 + c] += err * (1 / 16);
+            }
+        }
+        const tmp = errCurr; errCurr = errNext; errNext = tmp;
     }
+
     octx.putImageData(img, 0, 0);
     return out;
 }
@@ -1630,6 +1664,59 @@ function getPresetPixelSize(preset) {
     return { width: Math.max(1, Math.round(w * k)), height: Math.max(1, Math.round(h * k)) };
 }
 
+// Backdrop + photo + name/date bar: the one drawing routine for both export and size probing.
+function drawExportCanvas(img, { width, height, target, isPng, stamp, readback }) {
+    const opts = { stamp };
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d", { willReadFrequently: !!readback });
+    if (!ctx) throw new Error("The browser could not allocate an image of this size.");
+
+    // Fill required background color first. A "transparent" target is only valid for PNG;
+    // every other format has no alpha channel, so it gets white instead of black.
+    const wantsTransparent = target.hex === "transparent";
+    if (!wantsTransparent) {
+        ctx.fillStyle = target.hex;
+        ctx.fillRect(0, 0, width, height);
+    } else if (!isPng) {
+        ctx.fillStyle = "#ffffff";
+        ctx.fillRect(0, 0, width, height);
+    }
+
+    // Draw the (already background-replaced, if applied) photo stretched/shrunk
+    // independently to fill the entire resolution (no cropping or letterbox)
+    ctx.drawImage(img, 0, 0, width, height);
+
+    // Bake the Passport Stamp bar (Name / Date of Photo) into the export, if enabled
+    if (opts.stamp && opts.stamp.enabled) {
+        const barH = Math.round(height * 0.11);
+        ctx.fillStyle = "rgba(255,255,255,0.95)";
+        ctx.fillRect(0, height - barH, width, barH);
+        ctx.strokeStyle = "#cbd5e1";
+        ctx.beginPath();
+        ctx.moveTo(0, height - barH);
+        ctx.lineTo(width, height - barH);
+        ctx.stroke();
+
+        const name = opts.stamp.name;
+        const dateStr = opts.stamp.dateText;
+
+        ctx.fillStyle = "#020617";
+        ctx.textAlign = "center";
+        ctx.font = `bold ${Math.round(width * 0.055)}px sans-serif`;
+        ctx.fillText(name, width / 2, height - barH * 0.52);
+        ctx.font = `bold ${Math.round(width * 0.045)}px sans-serif`;
+        ctx.fillText(dateStr, width / 2, height - barH * 0.16);
+        ctx.textAlign = "left";
+    }
+    return canvas;
+}
+
+async function buildExportCanvas({ width, height, src, target, isPng, stamp }) {
+    return drawExportCanvas(await loadImageAsync(src), { width, height, target, isPng, stamp });
+}
+
 async function runProcessImage() {
     if (hooks.isExportDisabled && hooks.isExportDisabled()) return;
     const selectedPreset = hooks.getPreset ? hooks.getPreset() : null;
@@ -1672,57 +1759,15 @@ async function runProcessImage() {
         const isBmp = chosenFormat.startsWith("BMP");
         const isTiff = chosenFormat.startsWith("TIFF");
 
-        const canvas = document.createElement("canvas");
-        canvas.width = targetW;
-        canvas.height = targetH;
-        const ctx = canvas.getContext("2d", { willReadFrequently: isBmp || isTiff });
-        if (!ctx) throw new Error("The browser could not allocate an image of this size.");
-
-        // Fill required background color first. A "transparent" target is only valid for PNG;
-        // every other format has no alpha channel, so it gets white instead of black.
-        const wantsTransparent = target.hex === "transparent";
-        if (!wantsTransparent) {
-            ctx.fillStyle = target.hex;
-            ctx.fillRect(0, 0, targetW, targetH);
-        } else if (!isPng) {
-            ctx.fillStyle = "#ffffff";
-            ctx.fillRect(0, 0, targetW, targetH);
-        }
-
-        // Draw the (already background-replaced, if applied) photo stretched/shrunk
-        // independently to fill the entire resolution (no cropping or letterbox)
-        ctx.drawImage(img, 0, 0, targetW, targetH);
-
-        // Bake the Passport Stamp bar (Name / Date of Photo) into the export, if enabled
-        if (opts.stamp && opts.stamp.enabled) {
-            const barH = Math.round(targetH * 0.11);
-            ctx.fillStyle = "rgba(255,255,255,0.95)";
-            ctx.fillRect(0, targetH - barH, targetW, barH);
-            ctx.strokeStyle = "#cbd5e1";
-            ctx.beginPath();
-            ctx.moveTo(0, targetH - barH);
-            ctx.lineTo(targetW, targetH - barH);
-            ctx.stroke();
-
-            const name = opts.stamp.name;
-            const dateStr = opts.stamp.dateText;
-
-            ctx.fillStyle = "#020617";
-            ctx.textAlign = "center";
-            ctx.font = `bold ${Math.round(targetW * 0.055)}px sans-serif`;
-            ctx.fillText(name, targetW / 2, targetH - barH * 0.52);
-            ctx.font = `bold ${Math.round(targetW * 0.045)}px sans-serif`;
-            ctx.fillText(dateStr, targetW / 2, targetH - barH * 0.16);
-            ctx.textAlign = "left";
-        }
+        const canvas = drawExportCanvas(img, { width: targetW, height: targetH, target, isPng, stamp: opts.stamp, readback: isBmp || isTiff });
 
         const targetKB = opts.targetKB || 500;
         let blob, ext;
 
         if (isPng) {
-            // Highest colour depth (8 down to 3 bits per channel) whose PNG fits targetKB; the smallest if none does.
+            // Highest colour depth (8 down to 5 bits per channel) whose PNG fits targetKB; the smallest if none does.
             const limit = targetKB * 1024;
-            for (let bits = 8; bits >= 3; bits--) {
+            for (let bits = 8; bits >= 5; bits--) {
                 const candidate = await canvasToBlobAsync(quantizeCanvasForPng(canvas, bits), "image/png");
                 blob = candidate;
                 if (candidate.size <= limit) break;
@@ -1738,18 +1783,24 @@ async function runProcessImage() {
             // Binary-search the JPEG quality so the exported file actually reflects the
             // compression slider. Measured on the real encoded bytes. If even the lowest
             // quality can't reach the target, deliver that smallest version instead of failing.
-            let low = 0.05, high = 0.98, best = null;
-            for (let iter = 0; iter < 10; iter++) {
+            const maxBytes = targetKB * 1024;
+            const minBytes = opts.minKB && opts.minKB <= targetKB ? opts.minKB * 1024 : 0;
+            const encode = q => canvasToBlobAsync(canvas, "image/jpeg", q);
+            const top = await encode(0.98);
+            let best = top.size <= maxBytes ? top : null;
+            let low = 0.05, high = 0.98;
+            // 10 passes; a few more only while the result is still under the preset minimum.
+            for (let iter = 0; !(best === top) && (iter < 10 || (iter < 20 && best && best.size < minBytes)); iter++) {
                 const mid = (low + high) / 2;
-                const candidate = await canvasToBlobAsync(canvas, "image/jpeg", mid);
-                if (candidate.size > targetKB * 1024) {
+                const candidate = await encode(mid);
+                if (candidate.size > maxBytes) {
                     high = mid;
                 } else {
-                    best = candidate;
+                    if (!best || candidate.size > best.size) best = candidate;
                     low = mid;
                 }
             }
-            blob = best || await canvasToBlobAsync(canvas, "image/jpeg", 0.05);
+            blob = best || await encode(0.05);
             ext = "jpg";
         }
         const finalKB = Math.max(1, Math.round(blob.size / 1024));

@@ -3,6 +3,10 @@
       color-scheme: light
     }
 
+    body.dark {
+      color-scheme: dark
+    }
+
     body {
       margin: 0;
       padding: 0;
@@ -89,6 +93,84 @@
 
     .mf-row .text-input {
       height: 46px
+    }
+
+    #mWidth,
+    #mHeight {
+      appearance: textfield;
+      -moz-appearance: textfield
+    }
+
+    #mWidth::-webkit-inner-spin-button,
+    #mWidth::-webkit-outer-spin-button,
+    #mHeight::-webkit-inner-spin-button,
+    #mHeight::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0
+    }
+
+    .num-wrap {
+      position: relative;
+      display: flex;
+      align-items: center
+    }
+
+    .num-wrap .text-input {
+      padding-right: 40px
+    }
+
+    .num-step {
+      position: absolute;
+      right: 5px;
+      top: 5px;
+      bottom: 5px;
+      width: 28px;
+      display: flex;
+      flex-direction: column;
+      gap: 2px
+    }
+
+    .num-btn {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0;
+      border: 0;
+      border-radius: 7px;
+      background: transparent;
+      color: #77747a;
+      cursor: pointer;
+      transition: background .15s, color .15s
+    }
+
+    .num-btn:hover {
+      background: #fff4c9;
+      color: #27272b
+    }
+
+    .num-btn:active {
+      background: #ffe48a
+    }
+
+    .num-btn svg {
+      width: 12px;
+      height: 12px;
+      display: block;
+      pointer-events: none
+    }
+
+    body.dark .num-btn {
+      color: #a5a3ab
+    }
+
+    body.dark .num-btn:hover {
+      background: #49412a;
+      color: #f2f0eb
+    }
+
+    body.dark .num-btn:active {
+      background: #5e5334
     }
 
     @media(max-width:760px) {
@@ -383,21 +465,6 @@
         font-weight: 800;
         letter-spacing: -.9px;
         margin: 7px 0 56px 12px;
-      }
-
-      .brand-mark {
-        width: 50px;
-        height: 50px;
-        border-radius: 15px;
-        display: grid;
-        place-items: center;
-        background: var(--yellow);
-        box-shadow: inset 0 -3px 0 rgba(181, 132, 0, .12);
-      }
-
-      .brand-mark svg {
-        width: 27px;
-        height: 27px;
       }
 
       .nav {
@@ -1635,7 +1702,8 @@
       body.dark .app {
         --card: #222328;
         --cl: #36373d;
-        background: #191a1d
+        background: #191a1d;
+        color-scheme: dark
       }
 
       .main {
@@ -1751,17 +1819,6 @@
 
         body.dark .brand {
           background: #191a1d
-        }
-
-        .brand-mark {
-          width: 38px;
-          height: 38px;
-          border-radius: 11px
-        }
-
-        .brand-mark svg {
-          width: 21px;
-          height: 21px
         }
 
         .topbar {
@@ -3524,17 +3581,6 @@ body.dark .edit-close {
     gap: 10px;
   }
 
-  .brand-mark {
-    width: 38px;
-    height: 38px;
-    border-radius: 11px;
-  }
-
-  .brand-mark svg {
-    width: 21px;
-    height: 21px;
-  }
-
   .sidebar > .premium {
     display: none;
   }
@@ -3752,17 +3798,6 @@ body.dark .edit-close {
 
   .brand {
     font-size: 18px;
-  }
-
-  .brand-mark {
-    width: 34px;
-    height: 34px;
-    border-radius: 10px;
-  }
-
-  .brand-mark svg {
-    width: 19px;
-    height: 19px;
   }
 
   .topbar {
@@ -4294,4 +4329,39 @@ body.dark .notice-badge {
   #nameBarSwitch:disabled {
     cursor: not-allowed;
   }
+}
+
+/* overlay + laser stay inside the image box at every width (camera view stays on top) */
+#dropzone,
+#dropzone.has-photo,
+.drop-panel.touch-compact > #dropzone.has-photo { position: relative; overflow: hidden; }
+
+#dropzone #scannerLaser,
+#dropzone #scanningOverlay { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 10; }
+
+@media (max-width: 480px) {
+  #scanningOverlay .so-text { max-width: calc(100% - 24px); padding: 6px 10px; font-size: 11px; letter-spacing: .08em; text-wrap: balance; }
+}
+
+@media (max-width: 375px) {
+  #scanningOverlay .so-text { padding: 5px 8px; font-size: 10px; letter-spacing: .06em; }
+}
+
+/* ---- brand logo ---- */
+.brand-link { display: inline-flex; align-items: center; text-decoration: none; color: #252321; max-width: 100%; border-radius: 8px; transition: opacity .2s; }
+body.dark .brand-link { color: #ffd84d; }
+.brand-link:focus-visible { outline: 2px solid var(--yellow-deep); outline-offset: 3px; }
+.brand-logo { display: block; width: min(192px, 100%); height: auto; max-height: 54px; }
+
+@media (hover: hover) and (pointer: fine) {
+  .brand-link:hover { opacity: .82; }
+}
+
+@media (max-width: 1153px) {
+  .brand-logo { width: clamp(138px, 28vw, 180px); max-height: 44px; }
+  .topbar .brand { min-width: 0; }
+}
+
+@media (max-width: 480px) {
+  .brand-logo { width: clamp(114px, 38vw, 150px); max-height: 38px; }
 }

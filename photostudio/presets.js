@@ -1308,3 +1308,11 @@ function presetCapKB(preset) {
     (s.match(/(\d+(?:\.\d+)?)\s*mb/g) || []).forEach(x => caps.push(parseFloat(x) * 1024));
     return caps.length ? Math.max(...caps) : null;
 }
+
+// { minKB, maxKB } of a preset's size text: "200KB - 5MB" -> 200 / 5120, "Max 25KB" -> null / 25.
+function presetSizeBounds(preset) {
+    const found = String((preset && preset.size) || "").toLowerCase().match(/\d+(?:\.\d+)?\s*[km]b/g) || [];
+    const kb = found.map(x => parseFloat(x) * (x.endsWith("mb") ? 1024 : 1));
+    if (!kb.length) return { minKB: null, maxKB: null };
+    return { minKB: kb.length > 1 ? Math.min(...kb) : null, maxKB: Math.max(...kb) };
+}
