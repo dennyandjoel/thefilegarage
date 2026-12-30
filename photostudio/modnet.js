@@ -252,6 +252,7 @@
         const maskData = new ImageData(mw, mh);
         for (let i = 0; i < mw * mh; i++) maskData.data[i * 4 + 3] = Math.round(matte[i] * 255);
         maskCanvas.getContext("2d").putImageData(maskData, 0, 0);
+        await new Promise(resolve => setTimeout(resolve, 0));   // yield before the full-size composite
 
         const out = makeCanvas(width, height).getContext("2d");
         out.drawImage(img, 0, 0);

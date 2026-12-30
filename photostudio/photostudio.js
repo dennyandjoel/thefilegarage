@@ -7,6 +7,15 @@
       let psResetEditState = null;
       let psUnpinTl = null;
       let psPopupOpener = null;
+      let psPopupField = null;   /* input to jump to when the popup is dismissed with OK / Escape */
+      function psFocusPopupField() {
+        const field = psPopupField;
+        psPopupField = null;
+        if (!field || !field.isConnected) return false;
+        field.focus({ preventScroll: true });
+        field.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        return true;
+      }
 
       /* one place that closes every dropdown / popover, except the menu being opened */
       function closeAllMenus(except) {
@@ -29,7 +38,7 @@
         const popup = document.getElementById('camPopup');
         if (popup && popup.classList.contains('on')) {
           popup.classList.remove('on');
-          if (psPopupOpener && psPopupOpener.isConnected) psPopupOpener.focus();
+          if (!psFocusPopupField() && psPopupOpener && psPopupOpener.isConnected) psPopupOpener.focus();
           return;
         }
         const tl = document.querySelector('.tl-menu');
@@ -749,6 +758,7 @@
         psSyncStamp();
       }
       nbSwitch.addEventListener('click', () => {
+        if (nbSwitch.disabled || psStampForced) return;   /* NEET UG: bar stays on */
         psSetNameBar(!nbSwitch.classList.contains('on'));
         psSyncStamp();
         psScheduleExportBounds();
@@ -1083,6 +1093,7 @@
           camPopup.firstElementChild.insertBefore(t, camPopup.firstElementChild.firstChild);
         }
         if (t) t.textContent = msg;
+        psPopupField = null;
         if (!camPopup.classList.contains('on')) psPopupOpener = document.activeElement;
         camPopup.classList.add('on');
       }
@@ -1119,6 +1130,18 @@
       document.getElementById('camClose').addEventListener('click', e => { e.stopPropagation(); closeCamera(); });
       psDownloadBtn.addEventListener('click', () => {
         if (!psManualOn() && !psPreset) { showPopup('No edits made yet. Select a preset or enable Manual Dimensions before downloading.'); return; }
+        if (!psManualOn() && psPreset && (psPreset.value === 'neet' || psPreset.value === 'neet-post')) {
+          const noName = !nbName.value.trim(), noDate = psStampText().dateText === 'DATE NOT SET';
+          if (noName || noDate) {
+            showPopup(noName && noDate
+              ? 'Full Name and Date of Photo are required for NTA NEET UG. Please fill in both fields before downloading.'
+              : noName
+                ? 'Full Name is required for NTA NEET UG. Please enter your full name before downloading.'
+                : 'Date of Photo is required for NTA NEET UG. Please enter a valid date (dd-mm-yyyy) before downloading.');
+            psPopupField = noName ? nbName : nbDate;
+            return;
+          }
+        }
         StudioCore.runProcessImage();   /* studio-core.js: size, format, backdrop, name/date bar, KB cap */
       });
       function psResetEditingSettings() {
@@ -1184,7 +1207,7 @@
         syncActionButtons();
         psScheduleExportBounds();
       });
-      document.getElementById('camPopupOk').addEventListener('click', () => camPopup.classList.remove('on'));
+      document.getElementById('camPopupOk').addEventListener('click', () => { camPopup.classList.remove('on'); psFocusPopupField(); });
       camPopup.addEventListener('click', e => { if (e.target === camPopup) camPopup.classList.remove('on'); });
       fileInput.addEventListener('change', () => { const f = fileInput.files[0]; fileInput.value = ''; showFile(f); });
       let dragDepth = 0;                        /* dragenter / dragleave also fire for child elements */

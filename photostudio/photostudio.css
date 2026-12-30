@@ -2970,24 +2970,34 @@
       /* dropzone overlays */
       #scannerLaser {
         position: absolute;
+        inset: 0;
+        height: auto;
+        z-index: 10;
+        pointer-events: none;
+        background: none;
+        box-shadow: none;
+        will-change: transform;
+        animation: psScan 1.6s ease-in-out infinite alternate
+      }
+
+      #scannerLaser::after {
+        content: "";
+        position: absolute;
         left: 0;
         right: 0;
         top: 0;
         height: 4px;
-        z-index: 10;
-        pointer-events: none;
         background: var(--yellow-deep);
         box-shadow: 0 0 10px var(--yellow-deep);
-        animation: psScan 1.6s ease-in-out infinite alternate
       }
 
       @keyframes psScan {
         from {
-          top: 0
+          transform: translate3d(0, 0, 0)
         }
 
         to {
-          top: calc(100% - 4px)
+          transform: translate3d(0, calc(100% - 4px), 0)
         }
       }
 
@@ -4277,4 +4287,11 @@ body.dark .notice-badge {
 @media (max-width: 1153px) {
   #dropzone.has-photo,
   .drop-panel.touch-compact > #dropzone.has-photo { min-height: 240px; }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .switch:disabled,
+  #nameBarSwitch:disabled {
+    cursor: not-allowed;
+  }
 }
