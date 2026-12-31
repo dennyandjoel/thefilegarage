@@ -1391,10 +1391,11 @@
         clearTimeout(dragFxTimer);
         if (dropzone.classList.contains('dragover') && !dropzone.classList.contains('drag-leaving')) return;
         dropzone.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
-        /* wide, short boxes would crop the mug and floor: fit the whole stage and enlarge the flood */
-        const wide = dropzone.clientWidth / dropzone.clientHeight > 1.75;
-        dragFx.setAttribute('preserveAspectRatio', wide ? 'xMidYMid meet' : 'xMidYMid slice');
-        dragOverlay.style.setProperty('--drag-splat', wide ? '12' : '7');
+        dragFx.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+        /* flood must reach the farthest corner from the impact point on any aspect ratio */
+        const w = dropzone.clientWidth, h = dropzone.clientHeight, k = Math.min(w / 680, h / 420) || 1;
+        const far = Math.hypot(Math.max(w / 2 + 42 * k, w / 2 - 42 * k) / k, Math.max(h / k - 8, 8));
+        dragOverlay.style.setProperty('--drag-splat', Math.max(14, Math.ceil(far / 62)));
         void dragOverlay.offsetWidth;           /* restart the CSS animations */
         buildDroplets();
         dropzone.classList.add('dragover');

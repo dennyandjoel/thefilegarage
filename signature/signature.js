@@ -2490,9 +2490,114 @@ sigFileInput.addEventListener("change", e => {
   if (e.target.files && e.target.files[0]) loadSignatureFile(e.target.files[0]);
   e.target.value = ""; // permits selecting the same signature again
 });
-["dragenter", "dragover"].forEach(ev => sigDrop.addEventListener(ev, e => { e.preventDefault(); sigDrop.classList.add("dragover"); }));
-["dragleave", "drop"].forEach(ev => sigDrop.addEventListener(ev, e => { e.preventDefault(); sigDrop.classList.remove("dragover"); }));
-sigDrop.addEventListener("drop", e => { if (e.dataTransfer.files && e.dataTransfer.files[0]) loadSignatureFile(e.dataTransfer.files[0]); });
+/* ---- coffee-pour drag overlay ---- */
+{
+      let dragDepth = 0;                        /* dragenter / dragleave also fire for child elements */
+      /* coffee-pour drag effect, ported from tea.html */
+      const dragOverlay = document.getElementById('dragOverlay'), dragDrops = document.getElementById('dragDrops');
+      const dragFx = dragOverlay.querySelector('.drag-fx');
+      const NS = 'http://www.w3.org/2000/svg';
+      const IMPACT = { x: 258, y: 352 }, LIP = { x: 301, y: 133 };
+      const rnd = (a, b) => a + Math.random() * (b - a);
+      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+      function blob(cx, cy, base, n) {
+        const pts = [];
+        for (let i = 0; i < n; i++) {
+          const a = (i / n) * Math.PI * 2 + rnd(-.05, .05);
+          const r = base * (i % 2 === 0 ? rnd(1.0, 1.45) : rnd(.72, .95));
+          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+        }
+        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+        const f = v => v.toFixed(1);
+        const m0 = mid(pts[n - 1], pts[0]);
+        let d = `M${f(m0[0])} ${f(m0[1])}`;
+        for (let i = 0; i < n; i++) {
+          const p = pts[i], m = mid(p, pts[(i + 1) % n]);
+          d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`;
+        }
+        return d + 'Z';
+      }
+      [['s1', 34], ['s2', 30], ['s3', 26]].forEach(([cls, n]) =>
+        dragOverlay.querySelector('.' + cls).setAttribute('d', blob(IMPACT.x, IMPACT.y, 100, n)));
+      const G = 1500;
+      function spawn(x, y, vx, vy, r, delay, color, fall) {
+        const c = document.createElementNS(NS, 'circle');
+        c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
+        c.setAttribute('fill', color); c.style.opacity = 0;
+        dragDrops.appendChild(c);
+        const T = (-vy + Math.sqrt(vy * vy + 2 * G * fall)) / G;
+        const N = 14, kf = [];
+        for (let i = 0; i <= N; i++) {
+          const t = T * i / N;
+          kf.push({ transform: `translate(${vx * t}px, ${vy * t + .5 * G * t * t}px)`, opacity: i === N ? 0 : 1 });
+        }
+        c.animate(kf, { duration: T * 1000, delay: delay * 1000, fill: 'forwards', easing: 'linear' });
+      }
+
+      function buildDroplets() {
+        dragDrops.replaceChildren();
+        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const cols = ['#b8691a', '#cc8226', '#a3540f', '#e8a845', '#9a4d0c'];
+        // a few drips as the mug starts to tip
+        for (let i = 0; i < 5; i++)
+          spawn(LIP.x - rnd(0, 10), LIP.y - rnd(0, 8), -rnd(20, 70), rnd(-30, 20), rnd(2, 3.4), .72 + i * .045, '#a3540f', 240);
+        // the big impact splash, then smaller aftershocks while it keeps gushing
+        for (let i = 0; i < 50; i++) {
+          const first = i < 30;
+          const ang = -Math.PI / 2 + rnd(-1.1, 1.1);
+          const sp  = rnd(380, 820) * (first ? 1 : .7);
+          spawn(IMPACT.x + rnd(-14, 14), IMPACT.y, Math.cos(ang) * sp, Math.sin(ang) * sp,
+                rnd(2.5, 8), first ? rnd(1.1, 1.4) : rnd(1.4, 2.5), pick(cols), 50);
+        }
+      }
+      let dragFxTimer;
+      const sigIsFileDrag = e => !!e.dataTransfer && (!e.dataTransfer.types || Array.from(e.dataTransfer.types).includes('Files'));
+      function playDragFx() {
+        clearTimeout(dragFxTimer);
+        if (sigDrop.classList.contains('dragover') && !sigDrop.classList.contains('drag-leaving')) return;
+        sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
+        dragFx.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+        /* flood must reach the farthest corner from the impact point on any aspect ratio */
+        const w = sigDrop.clientWidth, h = sigDrop.clientHeight, k = Math.min(w / 680, h / 420) || 1;
+        const far = Math.hypot(Math.max(w / 2 + 42 * k, w / 2 - 42 * k) / k, Math.max(h / k - 8, 8));
+        dragOverlay.style.setProperty('--drag-splat', Math.max(14, Math.ceil(far / 62)));
+        void dragOverlay.offsetWidth;           /* restart the CSS animations */
+        buildDroplets();
+        sigDrop.classList.add('dragover');
+      }
+      function stopDragFx(immediate, dropped) {
+        dragDepth = 0;
+        if (!sigDrop.classList.contains('dragover')) return;
+        if (!immediate && sigDrop.classList.contains('drag-leaving')) return;
+        clearTimeout(dragFxTimer);
+        const end = () => { sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped'); dragDrops.replaceChildren(); };
+        if (immediate) return end();
+        sigDrop.classList.toggle('drag-dropped', !!dropped);
+        sigDrop.classList.add('drag-leaving');
+        dragFxTimer = setTimeout(end, dropped ? 350 : 500);
+      }
+      const sigDragOver = e => {
+        e.preventDefault();
+        if (!sigIsFileDrag(e)) return;
+        playDragFx();
+      };
+      sigDrop.addEventListener('dragenter', e => { if (sigIsFileDrag(e)) dragDepth++; sigDragOver(e); });
+      sigDrop.addEventListener('dragover', sigDragOver);
+      sigDrop.addEventListener('dragleave', e => {
+        e.preventDefault();
+        if (!sigIsFileDrag(e)) return;
+        dragDepth = Math.max(0, dragDepth - 1);
+        if (e.relatedTarget ? !sigDrop.contains(e.relatedTarget) : !dragDepth) stopDragFx();
+      });
+      window.addEventListener('drop', () => stopDragFx(false, true));
+      window.addEventListener('dragend', () => stopDragFx());
+      sigDrop.addEventListener("drop", e => {
+        e.preventDefault();
+        stopDragFx(false, true);
+        const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+        if (file) loadSignatureFile(file);
+      });
+}
 
 function loadSignatureFile(file) {
   if (!file || !file.type.startsWith("image/")) return;

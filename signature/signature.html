@@ -31,7 +31,7 @@
   </style>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="signature.css">
 </head>
 
@@ -55,7 +55,7 @@
             target="_blank" rel="noopener noreferrer">Buy us a coffee<svg class="heart" viewBox="0 0 24 24"
               fill="currentColor">
               <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />
-            </svg></a><span class="decoration"></span>
+            </svg></a>
         </div>
       </aside>
       <main class="main">
@@ -120,7 +120,6 @@
               <p>Turn any signature into crisp, transparent ink in seconds.</p>
             </div>
             <div class="mascot-scene" aria-label="FileGarage beaver mascot">
-              <div class="blob"></div>
               <svg id="beaver" class="mascot-art" viewBox="0 0 469 552" role="img"
                 aria-label="FileGarage beaver holding a clipboard and tapping the signature line">
                 <defs>
@@ -239,6 +238,57 @@
               <!-- upload -->
               <div class="src-pane" id="sigPane-upload">
                 <div class="dropzone" id="sigDropZone">
+                  <div id="dragOverlay" aria-hidden="true">
+                  <svg class="drag-fx" viewBox="-40 -60 680 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                  <defs>
+                  <linearGradient id="dragMugBody" x1="0" x2="1" y1="0" y2="0">
+                  <stop offset="0" stop-color="#fffdf8"/>
+                  <stop offset="1" stop-color="#e6dccb"/>
+                  </linearGradient>
+                  </defs>
+                  <!-- flood layers -->
+                  <path class="splat s1"/>
+                  <path class="splat s2"/>
+                  <path class="splat s3"/>
+                  <g class="swirl">
+                  <ellipse cx="170" cy="230" rx="130" ry="46"/>
+                  <ellipse cx="430" cy="140" rx="150" ry="52"/>
+                  <ellipse cx="330" cy="310" rx="170" ry="40"/>
+                  </g>
+                  <!-- the stream: from the lip of the mug down to the floor -->
+                  <path class="stream" pathLength="1" d="M302 124 Q268 128 258 352"/>
+                  <path class="stream hl" pathLength="1" d="M302 124 Q268 128 258 352"/>
+                  <g id="dragDrops"></g>
+                  <!-- the mug, drawn around its own centre -->
+                  <g class="mug">
+                  <path d="M38 -24 C 80 -32 80 30 36 22" fill="none" stroke="#efe6d8" stroke-width="10" stroke-linecap="round"/>
+                  <path d="M38 -24 C 80 -32 80 30 36 22" fill="none" stroke="#d8cbb7" stroke-width="1.5" stroke-linecap="round" transform="translate(0 -5.5)"/>
+                  <path d="M-40 -45 H40 V24 Q40 46 18 46 H-18 Q-40 46 -40 24 Z" fill="url(#dragMugBody)" stroke="#d8cbb7" stroke-width="2"/>
+                  <rect x="-39" y="2" width="78" height="12" fill="#c8562e"/>
+                  <rect x="-31" y="-38" width="6" height="42" rx="3" fill="#fff" opacity=".6"/>
+                  <ellipse cx="0" cy="-45" rx="40" ry="9" fill="#a3540f" stroke="#efe6d8" stroke-width="3"/>
+                  <ellipse cx="-8" cy="-46" rx="20" ry="3.5" fill="#d98e30"/>
+                  <g class="puff" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7">
+                  <path d="M-12 -60 q-9 -11 0 -22 t0 -20"/>
+                  <path d="M10 -60 q-9 -11 0 -22 t0 -20"/>
+                  </g>
+                  </g>
+                  <g class="steam">
+                  <ellipse cx="150" cy="345" rx="42" ry="22"/>
+                  <ellipse cx="300" cy="350" rx="50" ry="24"/>
+                  <ellipse cx="450" cy="345" rx="42" ry="22"/>
+                  </g>
+                  </svg>
+                  <div class="drag-content">
+                  <svg class="drag-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                  <polyline points="16 16 12 12 8 16"/>
+                  <line x1="12" y1="12" x2="12" y2="21"/>
+                  <path d="M20.39 18.39A5 5 0 0 0 18 9h-1.26A8 8 0 1 0 3 16.3"/>
+                  </svg>
+                    <span class="drag-title">Drop it like it's hot coffee!</span>
+                    <span class="drag-sub">Ready to clean your signature locally</span>
+                  </div>
+                </div>
                   <img class="file-preview" id="sigPreview" alt="Selected signature preview">
                   <svg class="upload-icon" id="sigUploadIcon" viewBox="0 0 80 64" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
                     <path d="M24 46h-2a11 11 0 0 1-1.5-21.9A17 17 0 0 1 53 21.5 12.5 12.5 0 0 1 56 46H24z" />

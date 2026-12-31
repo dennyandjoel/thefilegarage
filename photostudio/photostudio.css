@@ -194,7 +194,7 @@
       border-radius: 999px;
       background: #fffefa;
       color: #27272b;
-      font: 600 13px "Poppins", Inter, ui-sans-serif, system-ui, sans-serif;
+      font: 600 13px "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
       cursor: pointer;
       transition: background .15s, border-color .15s
     }
@@ -462,7 +462,7 @@
         align-items: center;
         gap: 13px;
         font-size: 24px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: -.9px;
         margin: 7px 0 56px 12px;
       }
@@ -583,18 +583,7 @@
         border-radius: 30px;
         padding: 11px 19px;
         font-size: 14px;
-        font-weight: 650;
-      }
-
-      .premium .decoration {
-        position: absolute;
-        width: 88px;
-        height: 88px;
-        border-radius: 50%;
-        background: var(--yellow);
-        right: -40px;
-        bottom: -48px;
-        box-shadow: -30px -6px 0 -12px #ffe99a;
+        font-weight: 600;
       }
 
       .main {
@@ -667,10 +656,10 @@
 
       .hero h1 {
         font-size: clamp(42px, 5vw, 68px);
-        line-height: .99;
-        letter-spacing: -3.5px;
+        line-height: 1.06;
+        letter-spacing: -0.028em;
         margin: 0 0 17px;
-        font-weight: 800;
+        font-weight: 700;
       }
 
       .hero p {
@@ -689,28 +678,6 @@
         flex: 0 0 34%;
       }
 
-      .blob {
-        position: absolute;
-        width: 230px;
-        height: 230px;
-        border-radius: 46% 54% 52% 48%;
-        background: #fff2c9;
-        right: 50px;
-        top: 0;
-        transform: rotate(18deg);
-      }
-
-      .blob:before {
-        content: "";
-        position: absolute;
-        width: 140px;
-        height: 140px;
-        border-radius: 50%;
-        background: #fff5d9;
-        left: -100px;
-        top: 90px;
-      }
-
       .mascot-art {
         position: relative;
         z-index: 1;
@@ -718,24 +685,11 @@
         height: 238px;
         object-fit: contain;
         object-position: center bottom;
-        animation: bob 4.5s ease-in-out infinite;
         filter: drop-shadow(0 9px 8px rgba(91, 52, 27, .08));
       }
 
       svg.mascot-art {
         overflow: visible;
-      }
-
-      @keyframes bob {
-
-        0%,
-        100% {
-          transform: translateY(0);
-        }
-
-        50% {
-          transform: translateY(-6px);
-        }
       }
 
 
@@ -753,7 +707,7 @@
 
       .tab.active {
         color: var(--ink);
-        font-weight: 750
+        font-weight: 700
       }
 
       .tab.active:after {
@@ -796,7 +750,7 @@
         display: block;
         color: #65656a;
         font-size: 13px;
-        font-weight: 650;
+        font-weight: 600;
         letter-spacing: .35px;
         margin: 0 0 10px
       }
@@ -1078,7 +1032,7 @@
       .choice.selected {
         background: var(--yellow);
         border-color: var(--yellow);
-        font-weight: 750
+        font-weight: 700
       }
 
       .manual {
@@ -1177,7 +1131,7 @@
         border-radius: 30px;
         padding: 15px 27px;
         min-width: 190px;
-        font-weight: 750;
+        font-weight: 700;
         color: #252321;
         box-shadow: inset 0 -2px 0 rgba(181, 132, 0, .1);
         transition: transform .15s, background .15s
@@ -1277,7 +1231,7 @@
         border-radius: 20px;
         padding: 8px 18px;
         font-size: 13px;
-        font-weight: 750;
+        font-weight: 700;
         background: var(--yellow);
         color: #252321;
         box-shadow: 0 2px 8px rgba(0, 0, 0, .35)
@@ -1334,7 +1288,7 @@
         border-radius: 16px;
         padding: 22px 34px;
         text-align: center;
-        font-weight: 750;
+        font-weight: 700;
         box-shadow: 0 10px 40px rgba(0, 0, 0, .3)
       }
 
@@ -1345,7 +1299,7 @@
         border-radius: 20px;
         padding: 8px 24px;
         background: var(--yellow);
-        font-weight: 750;
+        font-weight: 700;
         color: #252321
       }
 
@@ -1501,7 +1455,7 @@
       .cb-title {
         margin: 0 0 6px;
         font-size: 19px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: -.5px
       }
 
@@ -1851,7 +1805,7 @@
         align-items: center;
         gap: 8px;
         font-size: 13px;
-        font-weight: 650;
+        font-weight: 600;
         letter-spacing: 0;
         color: #3a3a3e;
         margin-bottom: 9px
@@ -2001,7 +1955,7 @@
 
       .dropzone h3 {
         font-size: 18px;
-        font-weight: 800
+        font-weight: 700
       }
 
       .dropzone {
@@ -2049,7 +2003,7 @@
         display: flex;
         align-items: center;
         gap: 10px;
-        font-weight: 750;
+        font-weight: 700;
         font-size: 15px;
         padding-bottom: 14px;
         margin-bottom: 6px;
@@ -2072,7 +2026,7 @@
         border-radius: 14px;
         background: linear-gradient(180deg, #fbbd3f, #f8ac2a);
         color: #2a2113;
-        font-weight: 750;
+        font-weight: 700;
         font-size: 15px;
         transition: transform .15s, filter .15s
       }
@@ -2122,26 +2076,9 @@
           padding-bottom: 64px
         }
 
-        .sidebar:after {
-          content: "";
-          position: absolute;
-          left: -46px;
-          bottom: -62px;
-          width: 130px;
-          height: 130px;
-          border-radius: 50%;
-          background: #ffd84d;
-          box-shadow: 92px 14px 0 -34px #ffe99a;
-          pointer-events: none
-        }
-
         .premium {
           position: relative;
           z-index: 1
-        }
-
-        .premium .decoration {
-          display: none
         }
       }
 
@@ -2248,19 +2185,11 @@
         color: #252321
       }
 
-      body.dark .blob {
-        background: #3a3523
-      }
-
-      body.dark .blob:before {
-        background: #2f2b1e
-      }
-
       body,
       button,
       input,
       select {
-        font-family: "Poppins", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
+        font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
       }
 
       .dropzone,
@@ -2274,9 +2203,9 @@
       }
 
       .hero h1 {
-        font-weight: 800;
-        letter-spacing: -2.6px;
-        line-height: 1.02;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+        line-height: 1.06;
         font-size: clamp(40px, 4.9vw, 66px)
       }
 
@@ -2329,9 +2258,9 @@
       }
 
       .hero .hero-copy h1 {
-        font-weight: 600;
-        letter-spacing: -1.5px;
-        line-height: 1.1;
+        font-weight: 700;
+        letter-spacing: -0.028em;
+        line-height: 1.06;
         font-size: clamp(38px, 4.4vw, 58px)
       }
 
@@ -2347,53 +2276,6 @@
       .content {
         position: relative;
         z-index: 1
-      }
-
-      .main:before,
-      .main:after {
-        content: "";
-        position: absolute;
-        border-radius: 50%;
-        pointer-events: none;
-        z-index: 0
-      }
-
-      .main:before {
-        right: -120px;
-        top: 56px;
-        width: 280px;
-        height: 280px;
-        background: #ffd84d;
-        box-shadow: -56px 168px 0 -64px #f7c52f
-      }
-
-      .main:after {
-        right: -30px;
-        top: 150px;
-        width: 170px;
-        height: 170px;
-        background: #ffe48a
-      }
-
-      body.dark .main:before,
-      body.dark .main:after {
-        opacity: .4
-      }
-
-      @media(max-width:760px) {
-        .main:before {
-          width: 190px;
-          height: 190px;
-          right: -90px;
-          top: 30px;
-          box-shadow: none
-        }
-
-        .main:after {
-          width: 110px;
-          height: 110px;
-          top: 96px
-        }
       }
 
 
@@ -3075,7 +2957,7 @@
 
       .so-text {
         font-size: 11px;
-        font-weight: 800;
+        font-weight: 700;
         letter-spacing: .12em;
         text-transform: uppercase;
         color: var(--yellow);
@@ -3128,7 +3010,7 @@
 
       #stampNameText {
         font-size: 10px;
-        font-weight: 800
+        font-weight: 700
       }
 
       #stampDateText {
@@ -3594,10 +3476,6 @@ body.dark .edit-close {
     align-self: center;
   }
 
-  .app > .premium .decoration {
-    display: none;
-  }
-
   .main {
     flex: 1 0 auto;
     width: 100%;
@@ -3666,19 +3544,6 @@ body.dark .edit-close {
     height: 190px;
   }
 
-  .blob {
-    width: 175px;
-    height: 175px;
-    right: 20px;
-  }
-
-  .blob:before {
-    width: 105px;
-    height: 105px;
-    left: -60px;
-    top: 68px;
-  }
-
   .workspace {
     grid-template-columns: minmax(0, 1fr);
     gap: 14px;
@@ -3744,14 +3609,14 @@ body.dark .edit-close {
 
   .hero .hero-copy h1 {
     font-size: 36px;
-    letter-spacing: -1.2px;
+    letter-spacing: -0.028em;
     margin-bottom: 10px;
   }
 
   .hero p {
     font-size: 14.5px;
     max-width: 340px;
-    line-height: 1.45;
+    line-height: 1.5;
   }
 
   .mascot-scene {
@@ -3762,19 +3627,6 @@ body.dark .edit-close {
   .mascot-art {
     width: 152px;
     height: 156px;
-  }
-
-  .blob {
-    width: 145px;
-    height: 145px;
-    right: 12px;
-  }
-
-  .blob:before {
-    width: 85px;
-    height: 85px;
-    left: -46px;
-    top: 52px;
   }
 
   .panel {
@@ -4089,11 +3941,9 @@ body.dark .footer-note { color: #aaa9ad }
   .hero { flex-direction: row; align-items: center; justify-content: space-between; text-align: left; gap: 10px; min-height: auto; padding: 6px 4px 12px }
   .hero p { display: none }
   .hero-copy { flex: 1 1 auto; min-width: 0; width: auto }
-  .hero .hero-copy h1 { font-size: clamp(22px, 6vw, 29px); line-height: 1.08; letter-spacing: -.6px; margin-bottom: 0 }
+  .hero .hero-copy h1 { font-size: clamp(22px, 6vw, 29px); line-height: 1.06; letter-spacing: -0.028em; margin-bottom: 0 }
   .mascot-scene { position: relative; right: auto; bottom: auto; flex: 0 0 auto; width: clamp(118px, 31vw, 148px); height: clamp(106px, 28vw, 132px); margin: 0 }
   .mascot-art { width: clamp(96px, 25vw, 122px); height: clamp(100px, 26vw, 126px) }
-  .blob { width: clamp(90px, 24vw, 114px); height: clamp(90px, 24vw, 114px); right: 10px; top: 4px }
-  .blob:before { width: clamp(52px, 14vw, 68px); height: clamp(52px, 14vw, 68px); left: -26px; top: 34px }
 }
 
 /* ---- startup notice ---- */
@@ -4127,7 +3977,7 @@ body.dark .footer-note { color: #aaa9ad }
   border: 1px solid var(--line);
   border-radius: 22px;
   box-shadow: var(--shadow), 0 24px 60px rgba(0, 0, 0, .25);
-  font-family: "Poppins", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
+  font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif
 }
 
 .notice-badge {
@@ -4393,11 +4243,11 @@ body.dark #dropzone #dragOverlay { background: #231b15; }
 
 #dragOverlay .drag-fx { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; z-index: 1; overflow: visible; }
 #dragOverlay .drag-content {
-  position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 7% 14px 0;
-  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; text-align: center;
+  position: absolute; inset: 0; z-index: 2; box-sizing: border-box; padding: 0 14px 5%;
+  display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 8px; text-align: center;
 }
 #dragOverlay .drag-icon { width: clamp(38px, 8vw, 56px); height: auto; margin: 0; color: #8a6f55; transition: color .35s; }
-#dragOverlay .drag-title { color: #4a3a2c; font-size: clamp(16px, 2vw, 24px); font-weight: 750; line-height: 1.25; letter-spacing: -.01em; transition: color .35s; }
+#dragOverlay .drag-title { color: #4a3a2c; font-size: clamp(16px, 2vw, 24px); font-weight: 700; line-height: 1.25; letter-spacing: -.01em; transition: color .35s; }
 #dragOverlay .drag-sub { color: #9a8670; font-size: clamp(12px, 1.2vw, 15px); line-height: 1.4; transition: color .35s; }
 #dragOverlay .drag-title, #dragOverlay .drag-sub { max-width: 100%; overflow-wrap: anywhere; text-wrap: balance; }
 body.dark #dragOverlay .drag-title { color: #f3e2cc; }
@@ -4461,7 +4311,7 @@ body.dark #dragOverlay .drag-sub, body.dark #dragOverlay .drag-icon { color: #c9
 #dropzone.dragover #dragOverlay .s1{animation:psTeaSplat 1.15s cubic-bezier(.1,.75,.2,1) 1.1s both}
 #dropzone.dragover #dragOverlay .s2{animation:psTeaSplat 1.25s cubic-bezier(.1,.75,.2,1) 1.2s both}
 #dropzone.dragover #dragOverlay .s3{animation:psTeaSplat 1.4s  cubic-bezier(.1,.75,.2,1) 1.33s both}
-@keyframes psTeaSplat{from{transform:scale(0)}to{transform:scale(var(--drag-splat, 7))}}
+@keyframes psTeaSplat{from{transform:scale(0)}to{transform:scale(var(--drag-splat, 14))}}
 
 /* camera shake on impact */
 #dropzone.dragover:not(.drag-leaving){animation:psTeaShake 1.4s ease-in-out 1.1s both}
@@ -4495,13 +4345,24 @@ body.dark #dragOverlay .drag-sub, body.dark #dragOverlay .drag-icon { color: #c9
 }
 
 @media (max-width: 480px) {
-  #dragOverlay .drag-icon { width: 38px; }
+  #dragOverlay .drag-icon { display: none; }
   #dragOverlay .drag-title { font-size: 15px; }
 }
 @media (prefers-reduced-motion: reduce) {
   #dropzone.dragover:not(.drag-leaving),
   #dropzone.dragover #dragOverlay :is(.mug, .stream, .swirl, .steam ellipse, .puff) { animation: none; }
-  #dropzone.dragover #dragOverlay .splat { animation: none; transform: scale(var(--drag-splat, 7)); }
+  #dropzone.dragover #dragOverlay .splat { animation: none; transform: scale(var(--drag-splat, 14)); }
   #dropzone.dragover #dragOverlay .swirl { opacity: .5; }
   #dropzone #dragOverlay, #dropzone #dragOverlay * { transition: none !important; }
 }
+#dropzone.dragover:not(.drag-leaving) .drop-actions { opacity: 0 !important; pointer-events: none !important; }
+
+/* ---- typography system ---- */
+body { font-family: "DM Sans", Inter, ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+h1, h2, h3, #dragOverlay .drag-title { font-family: "Plus Jakarta Sans", "DM Sans", ui-sans-serif, system-ui, sans-serif; }
+body .hero h1, body .hero .hero-copy h1 { font-weight: 700; letter-spacing: -0.028em; line-height: 1.06; }
+body .hero p { font-weight: 400; line-height: 1.5; }
+body .label, body .tool-top, body .cl-label { font-weight: 600; letter-spacing: -0.01em; }
+body .primary, body .download-btn, body .upgrade, body .photo-act { font-weight: 600; letter-spacing: -0.01em; }
+.ex-badge, .tv, .cl-pill, #bgLimitNote, input[type="range"], input[type="number"] { font-variant-numeric: tabular-nums; }
+#dragOverlay .drag-icon { display: none; }
