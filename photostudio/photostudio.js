@@ -2375,7 +2375,7 @@
     modal.hidden = true;
     app.inert = false;
     const upload = document.getElementById('uploadButton');
-    if (upload) upload.focus();
+    if (upload) upload.focus({ preventScroll: true });
     window.dispatchEvent(new CustomEvent('ps:noticeaccepted'));
   });
   leave.addEventListener('click', () => { window.location.href = 'about:blank'; });
