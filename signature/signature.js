@@ -2493,89 +2493,266 @@ sigFileInput.addEventListener("change", e => {
 /* ---- coffee-pour drag overlay ---- */
 {
       let dragDepth = 0;                        /* dragenter / dragleave also fire for child elements */
-      /* coffee-pour drag effect, ported from tea.html */
+      /* coffee-drop drag effect, ported from donor/ */
       const dragOverlay = document.getElementById('dragOverlay'), dragDrops = document.getElementById('dragDrops');
       const dragFx = dragOverlay.querySelector('.drag-fx');
-      const NS = 'http://www.w3.org/2000/svg';
-      const IMPACT = { x: 258, y: 352 }, LIP = { x: 301, y: 133 };
-      const rnd = (a, b) => a + Math.random() * (b - a);
-      const pick = arr => arr[Math.floor(Math.random() * arr.length)];
-      function blob(cx, cy, base, n) {
-        const pts = [];
-        for (let i = 0; i < n; i++) {
-          const a = (i / n) * Math.PI * 2 + rnd(-.05, .05);
-          const r = base * (i % 2 === 0 ? rnd(1.0, 1.45) : rnd(.72, .95));
-          pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
-        }
-        const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
-        const f = v => v.toFixed(1);
-        const m0 = mid(pts[n - 1], pts[0]);
-        let d = `M${f(m0[0])} ${f(m0[1])}`;
-        for (let i = 0; i < n; i++) {
-          const p = pts[i], m = mid(p, pts[(i + 1) % n]);
-          d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`;
-        }
-        return d + 'Z';
-      }
-      [['s1', 34], ['s2', 30], ['s3', 26]].forEach(([cls, n]) =>
-        dragOverlay.querySelector('.' + cls).setAttribute('d', blob(IMPACT.x, IMPACT.y, 100, n)));
-      const G = 1500;
-      function spawn(x, y, vx, vy, r, delay, color, fall) {
-        const c = document.createElementNS(NS, 'circle');
-        c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', r);
-        c.setAttribute('fill', color); c.style.opacity = 0;
-        dragDrops.appendChild(c);
-        const T = (-vy + Math.sqrt(vy * vy + 2 * G * fall)) / G;
-        const N = 14, kf = [];
-        for (let i = 0; i <= N; i++) {
-          const t = T * i / N;
-          kf.push({ transform: `translate(${vx * t}px, ${vy * t + .5 * G * t * t}px)`, opacity: i === N ? 0 : 1 });
-        }
-        c.animate(kf, { duration: T * 1000, delay: delay * 1000, fill: 'forwards', easing: 'linear' });
-      }
-
-      function buildDroplets() {
-        dragDrops.replaceChildren();
-        if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        const cols = ['#b8691a', '#cc8226', '#a3540f', '#e8a845', '#9a4d0c'];
-        // a few drips as the mug starts to tip
-        for (let i = 0; i < 5; i++)
-          spawn(LIP.x - rnd(0, 10), LIP.y - rnd(0, 8), -rnd(20, 70), rnd(-30, 20), rnd(2, 3.4), .72 + i * .045, '#a3540f', 240);
-        // the big impact splash, then smaller aftershocks while it keeps gushing
-        for (let i = 0; i < 50; i++) {
-          const first = i < 30;
-          const ang = -Math.PI / 2 + rnd(-1.1, 1.1);
-          const sp  = rnd(380, 820) * (first ? 1 : .7);
-          spawn(IMPACT.x + rnd(-14, 14), IMPACT.y, Math.cos(ang) * sp, Math.sin(ang) * sp,
-                rnd(2.5, 8), first ? rnd(1.1, 1.4) : rnd(1.4, 2.5), pick(cols), 50);
-        }
-      }
-      let dragFxTimer;
       const sigIsFileDrag = e => !!e.dataTransfer && (!e.dataTransfer.types || Array.from(e.dataTransfer.types).includes('Files'));
-      function playDragFx() {
-        clearTimeout(dragFxTimer);
-        if (sigDrop.classList.contains('dragover') && !sigDrop.classList.contains('drag-leaving')) return;
-        sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
-        dragFx.setAttribute('preserveAspectRatio', 'xMidYMax meet');
-        /* flood must reach the farthest corner from the impact point on any aspect ratio */
-        const w = sigDrop.clientWidth, h = sigDrop.clientHeight, k = Math.min(w / 680, h / 420) || 1;
-        const far = Math.hypot(Math.max(w / 2 + 42 * k, w / 2 - 42 * k) / k, Math.max(h / k - 8, 8));
-        dragOverlay.style.setProperty('--drag-splat', Math.max(14, Math.ceil(far / 62)));
-        void dragOverlay.offsetWidth;           /* restart the CSS animations */
-        buildDroplets();
-        sigDrop.classList.add('dragover');
-      }
-      function stopDragFx(immediate, dropped) {
-        dragDepth = 0;
-        if (!sigDrop.classList.contains('dragover')) return;
-        if (!immediate && sigDrop.classList.contains('drag-leaving')) return;
-        clearTimeout(dragFxTimer);
-        const end = () => { sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped'); dragDrops.replaceChildren(); };
-        if (immediate) return end();
-        sigDrop.classList.toggle('drag-dropped', !!dropped);
-        sigDrop.classList.add('drag-leaving');
-        dragFxTimer = setTimeout(end, dropped ? 350 : 500);
-      }
+      const { playDragFx, stopDragFx } = (() => {
+  let dragFxTimer = 0;
+  const $ = id => document.getElementById(id);
+  const NS = 'http://www.w3.org/2000/svg';
+  const IMPACT = { x: 300, y: 318 };
+  const FLOOR_Y = 326;
+  const MUG_SCALE = 0.60;
+  const MUG_START = { x: 300, y: 224 };
+  const MUG_REST_Y = 299;
+
+  const clamp01 = v => Math.max(0, Math.min(1, v));
+  const smooth = u => { u = clamp01(u); return u * u * (3 - 2 * u); };
+  const lerp = (a, b, u) => a + (b - a) * u;
+  const rnd = (a, b) => a + Math.random() * (b - a);
+  const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+
+  const setAttr = (id, attrs) => {
+    const el = $(id);
+    if (!el) return;
+    for (const k in attrs) el.setAttribute(k, attrs[k]);
+  };
+
+  /* ---- Coffee splash blobs (organic edges covering the entire box) ---- */
+  function blobPath(cx, cy, base, n) {
+    const pts = [];
+    for (let i = 0; i < n; i++) {
+      const a = (i / n) * Math.PI * 2 + rnd(-0.05, 0.05);
+      const r = base * (i % 2 === 0 ? rnd(1.0, 1.45) : rnd(0.78, 0.96));
+      pts.push([cx + Math.cos(a) * r, cy + Math.sin(a) * r]);
+    }
+    const mid = (p, q) => [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2];
+    const f = v => v.toFixed(1);
+    const m0 = mid(pts[n - 1], pts[0]);
+    let d = `M${f(m0[0])} ${f(m0[1])}`;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], m = mid(p, pts[(i + 1) % n]);
+      d += `Q${f(p[0])} ${f(p[1])} ${f(m[0])} ${f(m[1])}`;
+    }
+    return d + 'Z';
+  }
+
+  [['s1', 34], ['s2', 30], ['s3', 26]].forEach(([cls, n]) => {
+    dragOverlay.querySelector('.' + cls).setAttribute('d', blobPath(IMPACT.x, IMPACT.y, 100, n));
+  });
+
+  /* ---- Parabolic coffee droplets bursting over the splash ---- */
+  const G = 1500;
+  function spawn(x, y, vx, vy, r, delay, color, fall) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x);
+    c.setAttribute('cy', y);
+    c.setAttribute('r', r);
+    c.setAttribute('fill', color);
+    c.style.opacity = 0;
+    dragDrops.appendChild(c);
+    const T = (-vy + Math.sqrt(vy * vy + 2 * G * fall)) / G;
+    const N = 14;
+    const kf = [];
+    for (let i = 0; i <= N; i++) {
+      const t = (T * i) / N;
+      kf.push({
+        transform: `translate(${vx * t}px, ${vy * t + 0.5 * G * t * t}px)`,
+        opacity: i === N ? 0 : 1
+      });
+    }
+    c.animate(kf, { duration: T * 1000, delay: delay * 1000, fill: 'forwards', easing: 'linear' });
+  }
+
+  function buildDroplets() {
+    dragDrops.replaceChildren();
+    if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const cols = ['#b8691a', '#cc8226', '#a3540f', '#e8a845', '#9a4d0c'];
+    for (let i = 0; i < 52; i++) {
+      const first = i < 32;
+      const ang = -Math.PI / 2 + rnd(-1.15, 1.15);
+      const sp = rnd(340, 780) * (first ? 1 : 0.72);
+      spawn(
+        IMPACT.x + rnd(-16, 16),
+        IMPACT.y,
+        Math.cos(ang) * sp,
+        Math.sin(ang) * sp,
+        rnd(2.5, 7.5),
+        first ? rnd(1.08, 1.32) : rnd(1.36, 2.2),
+        pick(cols),
+        48
+      );
+    }
+  }
+
+  /* ---- Pained beaver (2 real buck teeth) holding handleless hot cup with BOTH red-hot paws ---- */
+  let sceneRaf = 0;
+  let sceneStart = 0;
+  let sceneActive = false;
+  const reducedMotion = () => !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+
+  function cupJitter(t) {
+    const tj = Math.min(t, 0.66);
+    return {
+      jx: Math.sin(tj * 54) * 2.2,
+      jy: Math.cos(tj * 46) * 1.4,
+      jrot: Math.sin(tj * 42) * 2.2
+    };
+  }
+
+  function renderSceneAt(t) {
+    // 1) Beaver entrance onto floor line y=326 (arms follow the exact same bodyY)
+    const enter = smooth(t / 0.26);
+    const bodyY = lerp(66, 0, enter);
+    const op = clamp01(t / 0.14).toFixed(3);
+    setAttr('beaverBody', { transform: `translate(0 ${bodyY.toFixed(1)})`, opacity: op });
+    setAttr('beaverArms', { transform: `translate(0 ${bodyY.toFixed(1)})`, opacity: op });
+
+    const tailRot = Math.sin(t * 3.5) * 3;
+    setAttr('bvTail', { transform: `rotate(${tailRot.toFixed(2)} 384 320)` });
+
+    // Subtle wince tremor on the face while gripping the scalding cup
+    const faceShake = t < 0.66 ? Math.sin(t * 48) * 1.6 : 0;
+    setAttr('bvFace', { transform: `translate(${faceShake.toFixed(1)} 0)` });
+
+    // 2) Symmetrical BOTH red-hot paws gripping left & right walls of the handleless cup -> releasing together
+    const { jx, jy, jrot } = cupJitter(t);
+    const release = smooth((t - 0.58) / 0.24);
+    const shakeOff = t > 0.82 ? Math.sin((t - 0.82) * 16) * 8 * Math.exp(-(t - 0.82) * 1.1) : 0;
+
+    const pawLX = lerp(172 + jx / 0.49, 108, release) + shakeOff;
+    const pawLY = lerp(348 + jy / 0.49, 326, release);
+    const pawLRot = lerp(-4, -28, release);
+
+    const pawRX = lerp(292 + jx / 0.49, 356, release) - shakeOff;
+    const pawRY = lerp(348 + jy / 0.49, 326, release);
+    const pawRRot = lerp(4, 28, release);
+
+    setAttr('bvArmL', { d: `M76,296 Q78,${(pawLY + 22).toFixed(1)} ${pawLX.toFixed(1)},${pawLY.toFixed(1)}` });
+    setAttr('bvPawLGroup', { transform: `translate(${pawLX.toFixed(1)} ${pawLY.toFixed(1)}) rotate(${pawLRot.toFixed(1)})` });
+
+    setAttr('bvArmR', { d: `M388,296 Q386,${(pawRY + 22).toFixed(1)} ${pawRX.toFixed(1)},${pawRY.toFixed(1)}` });
+    setAttr('bvPawRGroup', { transform: `translate(${pawRX.toFixed(1)} ${pawRY.toFixed(1)}) rotate(${pawRRot.toFixed(1)}) scale(-1 1)` });
+
+    // Soft rising steam wisps off BOTH red-hot paws while holding the cup
+    const wispPhase = (t * 22) % 14;
+    const wispOp = t < 0.70 ? clamp01(t / 0.25) * (0.65 - wispPhase / 26) : clamp01(1 - (t - 0.70) / 0.24) * 0.45;
+    setAttr('pawSteam', {
+      transform: `translate(0 ${(-wispPhase).toFixed(1)})`,
+      opacity: Math.max(0, wispOp).toFixed(3)
+    });
+
+    // 3) Handleless steaming cup: held symmetrically -> drops straight down center to floor at t=1.08s
+    let mugX = MUG_START.x;
+    let mugY = MUG_START.y;
+    let mugRot = 0;
+    let mugOp = 1;
+    let shadowOp = 0.14;
+    let shadowRx = 18;
+    let puddleOp = 0;
+    let puddleRx = 12;
+
+    if (t < 0.66) {
+      mugX = MUG_START.x + jx;
+      mugY = MUG_START.y + jy + bodyY * 0.49;
+      mugRot = jrot;
+      mugOp = clamp01(t / 0.14);
+      shadowOp = 0.12 * mugOp;
+    } else if (t < 1.08) {
+      const rel = cupJitter(0.66);
+      const u = clamp01((t - 0.66) / 0.42);
+      const grav = u * u;
+      mugX = lerp(MUG_START.x + rel.jx, IMPACT.x, u);
+      mugY = lerp(MUG_START.y + rel.jy, MUG_REST_Y, grav);
+      mugRot = lerp(rel.jrot, 14, smooth(u));
+      shadowOp = lerp(0.12, 0.34, grav);
+      shadowRx = lerp(18, 30, grav);
+    } else {
+      const a = t - 1.08;
+      mugX = IMPACT.x;
+      mugY = MUG_REST_Y;
+      mugRot = lerp(14, 72, smooth(a / 0.2));
+      shadowOp = 0.32;
+      shadowRx = 36;
+      puddleOp = clamp01(a / 0.12) * 0.9;
+      puddleRx = lerp(18, 76, smooth(a / 0.28));
+    }
+
+    setAttr('mugGroup', {
+      transform: `translate(${mugX.toFixed(1)} ${mugY.toFixed(1)}) rotate(${mugRot.toFixed(1)}) scale(${MUG_SCALE})`,
+      opacity: mugOp.toFixed(3)
+    });
+    setAttr('mugShadow', { cx: mugX.toFixed(1), cy: String(FLOOR_Y), rx: shadowRx.toFixed(1), opacity: shadowOp.toFixed(3) });
+    setAttr('spillPuddle', { cx: IMPACT.x, cy: String(FLOOR_Y), rx: puddleRx.toFixed(1), opacity: puddleOp.toFixed(3) });
+
+    // Mug steam curls
+    const ms = (t * 18) % 16;
+    setAttr('mugSteam', {
+      transform: `translate(0 ${(-ms).toFixed(1)})`,
+      opacity: (0.85 - ms / 22).toFixed(3)
+    });
+  }
+
+  function startScene() {
+    cancelAnimationFrame(sceneRaf);
+    sceneActive = true;
+    sceneStart = performance.now();
+    if (reducedMotion()) {
+      renderSceneAt(1.3);
+      return;
+    }
+    renderSceneAt(0);
+    const tick = now => {
+      if (!sceneActive) return;
+      const elapsed = (now - sceneStart) / 1000;
+      renderSceneAt(elapsed);
+      if (elapsed < 2.2) sceneRaf = requestAnimationFrame(tick);
+      else sceneActive = false;
+    };
+    sceneRaf = requestAnimationFrame(tick);
+  }
+
+  function stopScene() {
+    sceneActive = false;
+    cancelAnimationFrame(sceneRaf);
+  }
+
+  function playDragFx(forceRestart) {
+    clearTimeout(dragFxTimer);
+    if (!forceRestart && sigDrop.classList.contains('dragover') && !sigDrop.classList.contains('drag-leaving')) return;
+    sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
+    dragFx.setAttribute('preserveAspectRatio', 'xMidYMax meet');
+    const w = sigDrop.clientWidth || 600;
+    const h = sigDrop.clientHeight || 400;
+    const k = Math.min(w / 600, h / 400) || 1;
+    const far = Math.hypot(Math.max(300, w / k - 300), Math.max(318, h / k - 318));
+    dragOverlay.style.setProperty('--drag-splat', Math.max(11, Math.ceil(far / 55)));
+    void dragOverlay.offsetWidth;
+    buildDroplets();
+    sigDrop.classList.add('dragover');
+    startScene();
+  }
+
+  function stopDragFx(immediate, dropped) {
+    dragDepth = 0;
+    if (!sigDrop.classList.contains('dragover')) return;
+    if (!immediate && sigDrop.classList.contains('drag-leaving')) return;
+    clearTimeout(dragFxTimer);
+    const end = () => {
+      stopScene();
+      sigDrop.classList.remove('dragover', 'drag-leaving', 'drag-dropped');
+      dragDrops.replaceChildren();
+    };
+    if (immediate) return end();
+    sigDrop.classList.toggle('drag-dropped', !!dropped);
+    sigDrop.classList.add('drag-leaving');
+    dragFxTimer = setTimeout(end, dropped ? 350 : 500);
+  }
+
+  renderSceneAt(0);
+  return { playDragFx, stopDragFx };
+      })();
       const sigDragOver = e => {
         e.preventDefault();
         if (!sigIsFileDrag(e)) return;
