@@ -3383,7 +3383,7 @@ body .primary, body .download-btn, body .upgrade, body .photo-act { font-weight:
 }
 
 .tl-card a[aria-current="page"] {
-  background: #fff1c2;
+  background: #ffd84d;
   color: #1f1f23;
   font-weight: 600;
   outline: 0;
@@ -3417,8 +3417,8 @@ body.dark .tl-card a:focus-visible {
 }
 
 body.dark .tl-card a[aria-current="page"] {
-  background: #3f371e;
-  color: #fff;
+  background: #ffd84d;
+  color: #1f1f23;
   font-weight: 600;
 }
 

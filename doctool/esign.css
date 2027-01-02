@@ -2766,7 +2766,7 @@ dialog.pw-dialog::backdrop { background: rgba(0,0,0,.55); overflow: hidden; over
 }
 
 .tl-card a[aria-current="page"] {
-  background: #fff1c2;
+  background: #ffd84d;
   color: #1f1f23;
   font-weight: 600;
   outline: 0;
@@ -2803,8 +2803,8 @@ body.dark .top-links .tl-card button.sub-btn:focus-visible {
 }
 
 body.dark .tl-card a[aria-current="page"] {
-  background: #3f371e;
-  color: #fff;
+  background: #ffd84d;
+  color: #1f1f23;
   font-weight: 600;
 }
 
