@@ -2705,13 +2705,13 @@
       }
 
       .top-links .tl-card button:focus-visible {
-        background: #fff1c2;
+        background: #efeee9;
         color: #1f1f23;
         outline: 0
       }
       @media (hover: hover) and (pointer: fine) {
         .top-links .tl-card button:hover {
-          background: #fff1c2;
+          background: #efeee9;
           color: #1f1f23;
           outline: 0
         }
@@ -2734,12 +2734,12 @@
       }
 
       body.dark .top-links .tl-card button:focus-visible {
-        background: #3a3523;
+        background: #2f3137;
         color: #fff
       }
       @media (hover: hover) and (pointer: fine) {
         body.dark .top-links .tl-card button:hover {
-          background: #3a3523;
+          background: #2f3137;
           color: #fff
         }
       }
@@ -3376,36 +3376,67 @@ body .primary, body .download-btn, body .upgrade, body .photo-act { font-weight:
   transition: background .18s, color .18s;
 }
 
-.tl-card a:focus-visible,
+.tl-card a:focus-visible {
+  background: #efeee9;
+  color: #1f1f23;
+  outline: 0;
+}
+
 .tl-card a[aria-current="page"] {
   background: #fff1c2;
   color: #1f1f23;
+  font-weight: 600;
   outline: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tl-card a:hover {
-    background: #fff1c2;
+    background: #efeee9;
     color: #1f1f23;
     outline: 0;
   }
+
+  .tl-card a[aria-current="page"]:hover {
+    background: #ffe27a;
+    color: #1f1f23;
+  }
+}
+
+.tl-card a[aria-current="page"]:focus-visible {
+  background: #ffe27a;
+  color: #1f1f23;
 }
 
 body.dark .tl-card a {
   color: #e9e7e2;
 }
 
-body.dark .tl-card a:focus-visible,
-body.dark .tl-card a[aria-current="page"] {
-  background: #3a3523;
+body.dark .tl-card a:focus-visible {
+  background: #2f3137;
   color: #fff;
+}
+
+body.dark .tl-card a[aria-current="page"] {
+  background: #3f371e;
+  color: #fff;
+  font-weight: 600;
 }
 
 @media (hover: hover) and (pointer: fine) {
   body.dark .tl-card a:hover {
-    background: #3a3523;
+    background: #2f3137;
     color: #fff;
   }
+
+  body.dark .tl-card a[aria-current="page"]:hover {
+    background: #524622;
+    color: #fff;
+  }
+}
+
+body.dark .tl-card a[aria-current="page"]:focus-visible {
+  background: #524622;
+  color: #fff;
 }
 
 .sub {
@@ -3422,12 +3453,12 @@ body.dark .tl-card a[aria-current="page"] {
 }
 
 .sub.open > .sub-btn {
-  background: #fff1c2;
+  background: #efeee9;
   color: #1f1f23;
 }
 
 body.dark .sub.open > .sub-btn {
-  background: #3a3523;
+  background: #2f3137;
   color: #fff;
 }
 

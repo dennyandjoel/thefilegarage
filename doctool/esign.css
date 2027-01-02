@@ -2759,20 +2759,36 @@ dialog.pw-dialog::backdrop { background: rgba(0,0,0,.55); overflow: hidden; over
 }
 
 .tl-card a:focus-visible,
-.tl-card a[aria-current="page"],
 .top-links .tl-card button.sub-btn:focus-visible {
+  background: #efeee9;
+  color: #1f1f23;
+  outline: 0;
+}
+
+.tl-card a[aria-current="page"] {
   background: #fff1c2;
   color: #1f1f23;
+  font-weight: 600;
   outline: 0;
 }
 
 @media (hover: hover) and (pointer: fine) {
   .tl-card a:hover,
   .top-links .tl-card button.sub-btn:hover {
-    background: #fff1c2;
+    background: #efeee9;
     color: #1f1f23;
     outline: 0;
   }
+
+  .tl-card a[aria-current="page"]:hover {
+    background: #ffe27a;
+    color: #1f1f23;
+  }
+}
+
+.tl-card a[aria-current="page"]:focus-visible {
+  background: #ffe27a;
+  color: #1f1f23;
 }
 
 body.dark .tl-card a,
@@ -2781,18 +2797,33 @@ body.dark .top-links .tl-card button.sub-btn {
 }
 
 body.dark .tl-card a:focus-visible,
-body.dark .tl-card a[aria-current="page"],
 body.dark .top-links .tl-card button.sub-btn:focus-visible {
-  background: #3a3523;
+  background: #2f3137;
   color: #fff;
+}
+
+body.dark .tl-card a[aria-current="page"] {
+  background: #3f371e;
+  color: #fff;
+  font-weight: 600;
 }
 
 @media (hover: hover) and (pointer: fine) {
   body.dark .tl-card a:hover,
   body.dark .top-links .tl-card button.sub-btn:hover {
-    background: #3a3523;
+    background: #2f3137;
     color: #fff;
   }
+
+  body.dark .tl-card a[aria-current="page"]:hover {
+    background: #524622;
+    color: #fff;
+  }
+}
+
+body.dark .tl-card a[aria-current="page"]:focus-visible {
+  background: #524622;
+  color: #fff;
 }
 
 .sub {
@@ -2809,12 +2840,12 @@ body.dark .top-links .tl-card button.sub-btn:focus-visible {
 }
 
 .sub.open > .sub-btn {
-  background: #fff1c2;
+  background: #efeee9;
   color: #1f1f23;
 }
 
 body.dark .sub.open > .sub-btn {
-  background: #3a3523;
+  background: #2f3137;
   color: #fff;
 }
 
