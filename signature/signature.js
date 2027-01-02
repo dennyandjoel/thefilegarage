@@ -2966,6 +2966,7 @@ const SIG_MOBILE_FIREBASE_CONFIG = {
   measurementId: "G-LPJVXVZCYY"
 };
 let sigMobileDb = null, sigMobileUnsub = null, sigMobileSessionId = null;
+let sigMobileDiscard = null, sigMobileExpiry = null; // remove the open session doc / replace the QR before the rules expire it
 
 // The phone page always lives on the Firebase Hosting site of this project (firebase.json "public" folder holds mobileSign.html),
 // so the QR never points at localhost / file:// / whatever host this page happens to be served from.
@@ -3011,6 +3012,8 @@ function sigMobileShowDone(on) {
   box.classList.toggle("hidden", !on);
 }
 function sigMobileStopListening() {
+  clearTimeout(sigMobileExpiry);
+  if (sigMobileDiscard) { sigMobileDiscard(); sigMobileDiscard = null; }
   if (sigMobileUnsub) { sigMobileUnsub(); sigMobileUnsub = null; }
   sigMobileSessionId = null;
 }
@@ -3045,17 +3048,20 @@ async function sigMobileStartSession() {
   // 1) open the session document the phone page writes into, and listen for the signature
   try {
     const db = await sigMobileGetDb();
-    const { doc, setDoc, onSnapshot, deleteDoc } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
+    const { doc, setDoc, onSnapshot, deleteDoc, serverTimestamp, Timestamp } = await import("https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js");
     if (sessionId !== sigMobileSessionId) return;
     const ref = doc(db, "signatures", sessionId);
-    await setDoc(ref, { connected: false, sessionId, url: signUrl, createdAt: Date.now(), status: "waiting" }, { merge: true }); // the phone page flips connected to true when it opens
-    if (sessionId !== sigMobileSessionId) return;
+    await setDoc(ref, { connected: false, sessionId, url: signUrl, createdAt: Date.now(), status: "waiting", openedAt: serverTimestamp(), expireAt: Timestamp.fromMillis(Date.now() + 3600000) }, { merge: true }); // the phone page flips connected to true when it opens
+    if (sessionId !== sigMobileSessionId) { deleteDoc(ref).catch(() => {}); return; }
+    sigMobileDiscard = () => { deleteDoc(ref).catch(() => {}); };
+    sigMobileExpiry = setTimeout(() => sigMobileStartSession(), 9.5 * 60 * 1000);
     sigMobileUnsub = onSnapshot(ref, snap => {
       if (sessionId !== sigMobileSessionId) return; // stale session, ignore
       const data = snap.data();
       if (!data) return;
       if (data.image) {
         const dataUrl = data.image;
+        if (typeof dataUrl !== "string" || dataUrl.length > 1048576 || !SIG_RASTER_DATA_URL.test(dataUrl)) return;
         const img = new Image();
         img.onload = () => {
           if (sessionId !== sigMobileSessionId) return;
@@ -3065,7 +3071,7 @@ async function sigMobileStartSession() {
           sigMobileStopListening();
         };
         img.src = dataUrl;
-        deleteDoc(ref).catch(() => {}); // close the mobile session
+        sigMobileDiscard(); sigMobileDiscard = null; // close the mobile session
       } else if (data.connected === true) {
         status.textContent = "Phone connected. Sign on your screen…";
       }
@@ -3087,10 +3093,20 @@ async function sigMobileStartSession() {
   }
 }
 
+["upload", "draw", "mobile"].forEach(mode => $("sigMode-" + mode).addEventListener("click", () => switchSigSourceMode(mode)));
+$("sigDrawClearBtn").addEventListener("click", clearDrawPad);
+$("sigMobileRefreshBtn").addEventListener("click", refreshMobileSignatureSession);
+
+// Only inline raster images are accepted from outside this page: no remote URLs, no SVG.
+const SIG_RASTER_DATA_URL = /^data:image\/(png|jpeg|webp);base64,[A-Za-z0-9+/=]+$/;
+
+window.addEventListener("pagehide", () => { if (sigMobileDiscard) sigMobileDiscard(); }); // best effort
+
 // a signature can also be posted to this window directly
 window.addEventListener("message", ev => {
+  if (ev.origin !== window.location.origin && ev.origin !== SIG_MOBILE_BASE_URL) return;
   const url = ev.data && ev.data.signatureDataUrl;
-  if (typeof url !== "string" || !/^data:image\//.test(url)) return;
+  if (typeof url !== "string" || !SIG_RASTER_DATA_URL.test(url)) return;
   const img = new Image();
   img.onload = () => {
     applySignatureImage(img, url, "mobile");

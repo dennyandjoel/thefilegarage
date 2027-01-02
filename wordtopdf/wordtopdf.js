@@ -603,7 +603,19 @@
       collate: basic || $('pCollate').selectedIndex === 0 };
   }
 
-  const shot = (el, more) => html2canvas(el, { ...more, scale: 2, backgroundColor: '#ffffff', useCORS: true, logging: false });
+  const shot = (el, more) => html2canvas(el, { ...more, scale: 2, backgroundColor: '#ffffff', useCORS: false, logging: false });
+
+  // Defence in depth for the rendered document: drop active content and remote references.
+  // <foreignObject> is kept on purpose: docx-preview draws Word text boxes with it.
+  function sanitizeRender(root) {
+    root.querySelectorAll('script, iframe, object, embed').forEach(el => el.remove());
+    root.querySelectorAll('*').forEach(el => {
+      [...el.attributes].forEach(a => {
+        const name = a.localName.toLowerCase();
+        if (name.startsWith('on') || ((name === 'src' || name === 'href') && /^\s*(https?:)?\/\//i.test(a.value))) el.removeAttributeNode(a);
+      });
+    });
+  }
 
   // Render the Word file, then cut it into page-sized canvases (cached per layout)
   async function capturePages(source, s) {
@@ -616,7 +628,8 @@
     host.inert = true;
     document.body.appendChild(host);
     try {
-      await docx.renderAsync(await source.arrayBuffer(), host, null, { inWrapper: true, ignoreWidth: false, ignoreHeight: false, ignoreFonts: false, breakPages: true, useBase64URL: true });
+      await docx.renderAsync(await source.arrayBuffer(), host, null, { inWrapper: true, ignoreWidth: false, ignoreHeight: false, ignoreFonts: false, breakPages: true, useBase64URL: true, renderAltChunks: false });
+      sanitizeRender(host);
       if (!host.textContent.trim() && !host.querySelector('img, svg, table')) throw new Error('empty');
       await document.fonts.ready;
       await Promise.all(Array.from(host.querySelectorAll('img'), i => i.decode().catch(() => {})));
