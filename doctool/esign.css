@@ -2781,13 +2781,13 @@ dialog.pw-dialog::backdrop { background: rgba(0,0,0,.55); overflow: hidden; over
   }
 
   .tl-card a[aria-current="page"]:hover {
-    background: #ffe27a;
+    background: #ffd84d;
     color: #1f1f23;
   }
 }
 
 .tl-card a[aria-current="page"]:focus-visible {
-  background: #ffe27a;
+  background: #ffd84d;
   color: #1f1f23;
 }
 
@@ -2816,14 +2816,14 @@ body.dark .tl-card a[aria-current="page"] {
   }
 
   body.dark .tl-card a[aria-current="page"]:hover {
-    background: #524622;
-    color: #fff;
+    background: #ffd84d;
+    color: #1f1f23;
   }
 }
 
 body.dark .tl-card a[aria-current="page"]:focus-visible {
-  background: #524622;
-  color: #fff;
+  background: #ffd84d;
+  color: #1f1f23;
 }
 
 .sub {
