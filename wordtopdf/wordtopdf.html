@@ -1,0 +1,622 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FileGarage · Word to PDF</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1193 368'%3E%3Cpath fill='%23ffd84d' fill-rule='evenodd' d='M917 205l-17 4 -17 7 -12 8 -13 12 -8 13 -6 15 -4 16 0 15 4 15 5 13 10 14 12 12 14 9 17 6 14 2 18 0 17 -3 14 -6 14 -9 9 -9 10 -12 7 -16 3 -16 1 -17 -4 -16 -6 -15 -10 -14 -11 -10 -10 -7 -16 -7 -16 -3zM919 228l13 0 10 2 8 3 13 7 9 9 7 9 4 10 3 11 0 11 -2 12 -5 11 -6 9 -8 8 -11 8 -12 4 -9 2 -13 0 -11 -1 -10 -4 -12 -7 -10 -9 -6 -9 -4 -10 -3 -11 0 -11 2 -10 4 -12 6 -10 9 -8 10 -7 12 -5zM922 236l-10 1 -12 4 -8 6 -8 7 -5 6 -5 12 -2 9 0 7 1 8 3 9 4 9 8 8 8 7 8 3 10 4 12 0 12 -1 8 -3 8 -4 8 -6 8 -9 4 -9 3 -8 1 -9 -1 -12 -3 -10 -6 -9 -6 -6 -9 -7 -7 -3 -14 -4zM905 328l3 -7 6 -8 6 -5 4 -1 2 0 5 1 5 6 7 9 2 4 0 3 -1 1 -6 2 -7 1 -9 1 -8 -1 -8 -2 -1 -2zM875 282l7 -1 10 3 9 4 3 4 0 6 -2 5 -7 11 -5 5 -3 0 -3 -3 -7 -12 -3 -12 0 -8zM974 280l2 2 0 5 -2 14 -4 7 -4 7 -3 3 -2 0 -6 -5 -7 -9 -2 -8 0 -5 4 -4 6 -3 9 -3zM922 274l6 0 4 2 4 4 1 3 1 5 -2 4 -4 4 -5 2 -4 0 -5 -2 -4 -4 -2 -4 0 -4 3 -5 4 -3zM916 241l2 8 0 12 -3 5 -4 4 -5 2 -6 -1 -13 -5 -5 -3 0 -3 12 -13 8 -5 8 -2 3 -1zM934 241l2 -2 4 1 8 2 7 4 4 4 7 6 2 4 0 2 -5 4 -9 4 -9 1 -6 -1 -5 -5 -2 -5 0 -12zM206 206l-15 3 -14 7 -14 9 -12 13 -6 7 -4 8 -5 16 -2 13 1 18 3 13 8 16 12 13 12 10 14 8 16 5 13 2 11 0 11 -1 15 -5 14 -7 12 -9 11 -12 9 -15 4 -11 3 -19 -1 -16 -5 -16 -6 -12 -9 -12 -13 -11 -16 -9 -14 -5 -12 -2zM212 228l13 0 11 2 9 3 12 7 9 8 6 9 5 11 3 11 0 12 -2 10 -5 12 -6 9 -7 8 -10 6 -10 5 -13 3 -14 0 -9 -1 -11 -4 -11 -6 -10 -9 -7 -9 -4 -9 -3 -14 0 -12 2 -11 4 -8 7 -12 9 -8 11 -7 11 -4zM218 236l-10 1 -12 3 -7 4 -8 6 -7 8 -5 9 -3 12 0 8 0 9 3 8 6 11 7 7 8 7 8 4 13 3 10 0 11 -1 10 -3 9 -6 7 -6 6 -7 4 -9 3 -10 1 -12 -2 -9 -4 -10 -4 -7 -8 -8 -8 -5 -7 -3 -13 -4zM199 328l3 -7 6 -8 6 -5 6 -1 6 3 5 4 6 9 2 7 -2 2 -6 2 -9 1 -8 0 -13 -3 -2 -2zM170 281l6 0 11 3 8 4 3 4 0 6 -1 4 -8 12 -5 4 -4 1 -2 -3 -4 -6 -4 -8 -2 -10 0 -8zM268 281l2 1 0 5 0 7 -2 8 -4 8 -5 6 -2 2 -3 0 -5 -5 -7 -10 -2 -5 0 -6 4 -5 8 -4 10 -3zM216 274l5 0 3 1 5 3 2 5 1 4 -2 5 -3 3 -5 3 -6 0 -4 -1 -3 -3 -2 -4 -1 -6 2 -4 4 -4zM209 240l2 7 1 12 -2 6 -4 5 -4 1 -8 0 -11 -4 -7 -4 0 -3 1 -3 10 -9 7 -5 6 -3 6 -1zM228 241l2 -2 2 0 9 3 7 4 6 4 8 8 0 3 -1 2 -3 2 -10 5 -9 1 -5 -1 -5 -4 -3 -5 0 -13zM152 125l-28 7 -24 7 -36 15 -15 8 -24 14 -12 10 -8 8 -3 5 -1 4 2 9 11 46 1 9 -3 6 -9 6 -2 3 -1 2 3 3 13 5 21 4 48 6 27 2 12 0 -5 -23 -2 -26 1 -37 3 -36 3 -13 2 -2 20 -5 4 -22 2 -12zM81 204l1 2 -3 33 0 27 -2 6 -4 4 -10 3 -12 1 -18 -2 0 -1 25 -5 2 -3 0 -3 -5 -14 -6 -11 -3 -3 -4 -1 -17 1 -2 -2 -3 -6 -1 -4 0 -4 15 -5 30 -7zM93 172l-7 11 -10 9 -8 6 -11 4 -16 2 -9 -4 -13 -3 0 -1 12 -8 12 -6 14 -5 26 -5 9 -1zM250 108l-32 5 -1 3 -2 28 -3 2 -22 4 -2 -2 1 -12 3 -17 -1 -2 -28 5 -2 2 -4 20 -3 20 0 31 1 23 2 0 15 -10 15 -8 0 -26 1 -1 26 -2 1 1 1 24 12 0 20 4 2 -1 -1 -52 2 -38zM1007 85l-11 3 -6 6 -4 7 -4 10 0 6 1 65 1 18 4 18 9 10 5 7 5 7 6 13 3 12 2 17 0 14 4 2 4 0 6 -2 6 -3 7 -6 7 -11 4 -11 3 -24 0 -75 -1 -3 -32 -2 -6 0 0 1 0 26 2 1 7 1 1 0 2 25 -1 11 -2 6 -4 3 -3 0 -2 -1 -4 -3 -2 -5 -2 -16 -2 -69 0 -22 3 -6 4 -2 3 0 4 3 3 4 1 4 2 22 1 1 25 2 1 -1 0 -17 -2 -11 -3 -11 -4 -7 -6 -6 -6 -5 -10 -5 -8 -1zM335 81l-18 11 -11 5 -16 4 -28 5 -1 1 0 2 -1 30 0 41 1 23 1 1 12 8 8 6 11 11 8 11 7 16 3 10 2 17 -1 15 1 2 23 0 1 -2 -2 -67 -42 -30 -1 -20 3 0 32 2 0 -30 -35 0 0 -6 1 -17 3 -2 35 -6 3 -1 1 -34zM1165 74l-6 0 -18 2 -62 14 -12 2 -13 0 -2 1 0 2 9 17 4 16 3 30 1 49 0 36 -3 19 -5 19 -8 14 39 -3 78 -14 3 -1 5 -4 7 -10 4 -11 3 -11 0 -9 -2 -3 -2 -1 -3 0 -78 16 -2 -1 -1 -47 0 0 66 -4 1 -1 0 -7 -2 -3 -15 -22 -8 -25 -5 -24 1 -5 3 -7 11 -12 9 -9 1 -2zM1186 233l2 3 0 6 -3 13 -3 7 -5 7 -4 3 -3 1 -2 -3 0 -5 1 -7 3 -9 7 -11 4 -4zM1140 152l-1 1 -14 0 -7 -1 -4 -1 -8 -5 -9 -8 -6 -7 -1 -2 1 -3 2 -2 9 -1 29 -3 2 3 7 23zM918 58l-1 1 -23 140 2 1 11 -3 15 -1 2 -18 1 -1 20 1 2 1 3 19 13 5 14 7 1 -4 -12 -76 -8 -42 -4 -17 -2 -2 -6 -3zM935 108l1 2 7 42 0 3 -15 -1zM424 40l-20 8 -23 9 -36 18 -1 1 -1 28 0 123 3 72 1 1 25 0 5 0 1 -1 0 -123 1 -1 36 0 1 -1 1 -34 -1 -2 -32 1 -6 0 0 -45 46 -17zM465 26l-3 1 -28 9 -2 2 1 260 1 2 29 0 2 -1zM805 26l-1 0 1 76 2 86 2 45 3 23 4 18 3 9 3 7 2 2 2 0 2 -14 2 -10 4 -12 6 -12 -2 -37 0 -51 0 -1 8 0 16 62 1 0 11 -8 16 -8 -15 -56 10 -10 6 -12 3 -17 -1 -23 -2 -11 -3 -8 -5 -8 -11 -9 -11 -5 -14 -6 -25 -7zM838 65l8 1 8 4 4 4 3 7 1 25 -1 6 -3 7 -3 3 -5 2 -11 0 -1 0 -1 -58zM508 14l-24 6 -8 3 0 276 1 1 63 0 1 -1 0 -42 -31 -1 0 0 0 -241zM736 11l-1 1 -24 236 -7 51 2 1 32 0 1 -1 5 -70 22 0 1 1 6 69 33 1 2 -1 -8 -56 -11 -104 -15 -121 -2 0zM756 86l8 98 -1 0 -15 0 0 -6 2 -30zM618 2l-45 2 -25 3 -1 1 0 291 1 1 72 0 2 -1 -1 -42 -1 -1 -39 0 -1 -21 0 -85 1 -1 31 0 1 -2 0 -41 -31 0 -2 -2 0 -62 2 -1 35 -1 2 -1 0 -36zM658 0l-6 2 -8 3 -8 7 -6 9 -4 12 0 11 1 187 1 20 2 9 3 14 5 12 5 6 8 6 8 4 9 0 6 -1 6 -3 9 -6 8 -13 5 -15 2 -12 2 -23 0 -99 -39 -1 -1 1 0 39 11 1 0 73 -1 7 -2 5 -4 3 -4 1 -4 -3 -2 -4 -3 -14 0 -188 3 -9 4 -3 3 -1 3 1 4 5 3 12 1 41 0 1 30 -1 0 -44 -2 -12 -3 -12 -3 -7 -6 -7 -8 -7 -8 -4 -10 -2z'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      var isDark = false;
+      try {
+        var t = localStorage.getItem('theme');
+        if (t === 'dark') isDark = true;
+        else if (t === 'light') isDark = false;
+        else isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches);
+      } catch (e) {
+        try { isDark = !!(window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches); } catch (e2) { isDark = false; }
+      }
+      document.documentElement.classList.toggle('dark', isDark);
+      document.documentElement.style.colorScheme = isDark ? 'dark' : 'light';
+    })();
+  </script>
+  <style>
+    html.dark,
+    html.dark body {
+      background: #191a1d;
+      color: #f4f2ed;
+      color-scheme: dark;
+    }
+  </style>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700&display=swap"
+    rel="stylesheet">
+  <link rel="stylesheet" href="wordtopdf.css">
+</head>
+
+<body>
+  <script>
+    if (document.documentElement.classList.contains('dark')) document.body.classList.add('dark');
+  </script>
+  <div class="app" id="app">
+    <aside class="sidebar">
+      <div class="brand">
+        <a class="brand-link" href="homepage.html" aria-label="TheFileGarage Home">
+          <svg class="brand-logo" viewBox="0 0 1193 368" aria-hidden="true" focusable="false">
+            <path fill="currentColor" fill-rule="evenodd" d="M917 205l-17 4 -17 7 -12 8 -13 12 -8 13 -6 15 -4 16 0 15 4 15 5 13 10 14 12 12 14 9 17 6 14 2 18 0 17 -3 14 -6 14 -9 9 -9 10 -12 7 -16 3 -16 1 -17 -4 -16 -6 -15 -10 -14 -11 -10 -10 -7 -16 -7 -16 -3zM919 228l13 0 10 2 8 3 13 7 9 9 7 9 4 10 3 11 0 11 -2 12 -5 11 -6 9 -8 8 -11 8 -12 4 -9 2 -13 0 -11 -1 -10 -4 -12 -7 -10 -9 -6 -9 -4 -10 -3 -11 0 -11 2 -10 4 -12 6 -10 9 -8 10 -7 12 -5zM922 236l-10 1 -12 4 -8 6 -8 7 -5 6 -5 12 -2 9 0 7 1 8 3 9 4 9 8 8 8 7 8 3 10 4 12 0 12 -1 8 -3 8 -4 8 -6 8 -9 4 -9 3 -8 1 -9 -1 -12 -3 -10 -6 -9 -6 -6 -9 -7 -7 -3 -14 -4zM905 328l3 -7 6 -8 6 -5 4 -1 2 0 5 1 5 6 7 9 2 4 0 3 -1 1 -6 2 -7 1 -9 1 -8 -1 -8 -2 -1 -2zM875 282l7 -1 10 3 9 4 3 4 0 6 -2 5 -7 11 -5 5 -3 0 -3 -3 -7 -12 -3 -12 0 -8zM974 280l2 2 0 5 -2 14 -4 7 -4 7 -3 3 -2 0 -6 -5 -7 -9 -2 -8 0 -5 4 -4 6 -3 9 -3zM922 274l6 0 4 2 4 4 1 3 1 5 -2 4 -4 4 -5 2 -4 0 -5 -2 -4 -4 -2 -4 0 -4 3 -5 4 -3zM916 241l2 8 0 12 -3 5 -4 4 -5 2 -6 -1 -13 -5 -5 -3 0 -3 12 -13 8 -5 8 -2 3 -1zM934 241l2 -2 4 1 8 2 7 4 4 4 7 6 2 4 0 2 -5 4 -9 4 -9 1 -6 -1 -5 -5 -2 -5 0 -12zM206 206l-15 3 -14 7 -14 9 -12 13 -6 7 -4 8 -5 16 -2 13 1 18 3 13 8 16 12 13 12 10 14 8 16 5 13 2 11 0 11 -1 15 -5 14 -7 12 -9 11 -12 9 -15 4 -11 3 -19 -1 -16 -5 -16 -6 -12 -9 -12 -13 -11 -16 -9 -14 -5 -12 -2zM212 228l13 0 11 2 9 3 12 7 9 8 6 9 5 11 3 11 0 12 -2 10 -5 12 -6 9 -7 8 -10 6 -10 5 -13 3 -14 0 -9 -1 -11 -4 -11 -6 -10 -9 -7 -9 -4 -9 -3 -14 0 -12 2 -11 4 -8 7 -12 9 -8 11 -7 11 -4zM218 236l-10 1 -12 3 -7 4 -8 6 -7 8 -5 9 -3 12 0 8 0 9 3 8 6 11 7 7 8 7 8 4 13 3 10 0 11 -1 10 -3 9 -6 7 -6 6 -7 4 -9 3 -10 1 -12 -2 -9 -4 -10 -4 -7 -8 -8 -8 -5 -7 -3 -13 -4zM199 328l3 -7 6 -8 6 -5 6 -1 6 3 5 4 6 9 2 7 -2 2 -6 2 -9 1 -8 0 -13 -3 -2 -2zM170 281l6 0 11 3 8 4 3 4 0 6 -1 4 -8 12 -5 4 -4 1 -2 -3 -4 -6 -4 -8 -2 -10 0 -8zM268 281l2 1 0 5 0 7 -2 8 -4 8 -5 6 -2 2 -3 0 -5 -5 -7 -10 -2 -5 0 -6 4 -5 8 -4 10 -3zM216 274l5 0 3 1 5 3 2 5 1 4 -2 5 -3 3 -5 3 -6 0 -4 -1 -3 -3 -2 -4 -1 -6 2 -4 4 -4zM209 240l2 7 1 12 -2 6 -4 5 -4 1 -8 0 -11 -4 -7 -4 0 -3 1 -3 10 -9 7 -5 6 -3 6 -1zM228 241l2 -2 2 0 9 3 7 4 6 4 8 8 0 3 -1 2 -3 2 -10 5 -9 1 -5 -1 -5 -4 -3 -5 0 -13zM152 125l-28 7 -24 7 -36 15 -15 8 -24 14 -12 10 -8 8 -3 5 -1 4 2 9 11 46 1 9 -3 6 -9 6 -2 3 -1 2 3 3 13 5 21 4 48 6 27 2 12 0 -5 -23 -2 -26 1 -37 3 -36 3 -13 2 -2 20 -5 4 -22 2 -12zM81 204l1 2 -3 33 0 27 -2 6 -4 4 -10 3 -12 1 -18 -2 0 -1 25 -5 2 -3 0 -3 -5 -14 -6 -11 -3 -3 -4 -1 -17 1 -2 -2 -3 -6 -1 -4 0 -4 15 -5 30 -7zM93 172l-7 11 -10 9 -8 6 -11 4 -16 2 -9 -4 -13 -3 0 -1 12 -8 12 -6 14 -5 26 -5 9 -1zM250 108l-32 5 -1 3 -2 28 -3 2 -22 4 -2 -2 1 -12 3 -17 -1 -2 -28 5 -2 2 -4 20 -3 20 0 31 1 23 2 0 15 -10 15 -8 0 -26 1 -1 26 -2 1 1 1 24 12 0 20 4 2 -1 -1 -52 2 -38zM1007 85l-11 3 -6 6 -4 7 -4 10 0 6 1 65 1 18 4 18 9 10 5 7 5 7 6 13 3 12 2 17 0 14 4 2 4 0 6 -2 6 -3 7 -6 7 -11 4 -11 3 -24 0 -75 -1 -3 -32 -2 -6 0 0 1 0 26 2 1 7 1 1 0 2 25 -1 11 -2 6 -4 3 -3 0 -2 -1 -4 -3 -2 -5 -2 -16 -2 -69 0 -22 3 -6 4 -2 3 0 4 3 3 4 1 4 2 22 1 1 25 2 1 -1 0 -17 -2 -11 -3 -11 -4 -7 -6 -6 -6 -5 -10 -5 -8 -1zM335 81l-18 11 -11 5 -16 4 -28 5 -1 1 0 2 -1 30 0 41 1 23 1 1 12 8 8 6 11 11 8 11 7 16 3 10 2 17 -1 15 1 2 23 0 1 -2 -2 -67 -42 -30 -1 -20 3 0 32 2 0 -30 -35 0 0 -6 1 -17 3 -2 35 -6 3 -1 1 -34zM1165 74l-6 0 -18 2 -62 14 -12 2 -13 0 -2 1 0 2 9 17 4 16 3 30 1 49 0 36 -3 19 -5 19 -8 14 39 -3 78 -14 3 -1 5 -4 7 -10 4 -11 3 -11 0 -9 -2 -3 -2 -1 -3 0 -78 16 -2 -1 -1 -47 0 0 66 -4 1 -1 0 -7 -2 -3 -15 -22 -8 -25 -5 -24 1 -5 3 -7 11 -12 9 -9 1 -2zM1186 233l2 3 0 6 -3 13 -3 7 -5 7 -4 3 -3 1 -2 -3 0 -5 1 -7 3 -9 7 -11 4 -4zM1140 152l-1 1 -14 0 -7 -1 -4 -1 -8 -5 -9 -8 -6 -7 -1 -2 1 -3 2 -2 9 -1 29 -3 2 3 7 23zM918 58l-1 1 -23 140 2 1 11 -3 15 -1 2 -18 1 -1 20 1 2 1 3 19 13 5 14 7 1 -4 -12 -76 -8 -42 -4 -17 -2 -2 -6 -3zM935 108l1 2 7 42 0 3 -15 -1zM424 40l-20 8 -23 9 -36 18 -1 1 -1 28 0 123 3 72 1 1 25 0 5 0 1 -1 0 -123 1 -1 36 0 1 -1 1 -34 -1 -2 -32 1 -6 0 0 -45 46 -17zM465 26l-3 1 -28 9 -2 2 1 260 1 2 29 0 2 -1zM805 26l-1 0 1 76 2 86 2 45 3 23 4 18 3 9 3 7 2 2 2 0 2 -14 2 -10 4 -12 6 -12 -2 -37 0 -51 0 -1 8 0 16 62 1 0 11 -8 16 -8 -15 -56 10 -10 6 -12 3 -17 -1 -23 -2 -11 -3 -8 -5 -8 -11 -9 -11 -5 -14 -6 -25 -7zM838 65l8 1 8 4 4 4 3 7 1 25 -1 6 -3 7 -3 3 -5 2 -11 0 -1 0 -1 -58zM508 14l-24 6 -8 3 0 276 1 1 63 0 1 -1 0 -42 -31 -1 0 0 0 -241zM736 11l-1 1 -24 236 -7 51 2 1 32 0 1 -1 5 -70 22 0 1 1 6 69 33 1 2 -1 -8 -56 -11 -104 -15 -121 -2 0zM756 86l8 98 -1 0 -15 0 0 -6 2 -30zM618 2l-45 2 -25 3 -1 1 0 291 1 1 72 0 2 -1 -1 -42 -1 -1 -39 0 -1 -21 0 -85 1 -1 31 0 1 -2 0 -41 -31 0 -2 -2 0 -62 2 -1 35 -1 2 -1 0 -36zM658 0l-6 2 -8 3 -8 7 -6 9 -4 12 0 11 1 187 1 20 2 9 3 14 5 12 5 6 8 6 8 4 9 0 6 -1 6 -3 9 -6 8 -13 5 -15 2 -12 2 -23 0 -99 -39 -1 -1 1 0 39 11 1 0 73 -1 7 -2 5 -4 3 -4 1 -4 -3 -2 -4 -3 -14 0 -188 3 -9 4 -3 3 -1 3 1 4 5 3 12 1 41 0 1 30 -1 0 -44 -2 -12 -3 -12 -3 -7 -6 -7 -8 -7 -8 -4 -10 -2z"/>
+          </svg>
+        </a>
+      </div>
+      <div class="premium">
+        <div class="cup" aria-hidden="true"><i></i><b></b></div>
+        <h3>Love this tool?</h3>
+        <p>Help keep it free with a cup of joe.</p>
+        <a class="upgrade" href="https://www.buymeacoffee.com/" target="_blank" rel="noopener noreferrer">Buy us a
+          coffee<svg class="heart" viewBox="0 0 24 24" fill="currentColor">
+            <path d="M12 21s-8-5.2-8-11a4.5 4.5 0 0 1 8-2.8A4.5 4.5 0 0 1 20 10c0 5.8-8 11-8 11z" />
+          </svg></a>
+        <span class="decoration"></span>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <span class="nav-menu-slot"><button type="button" id="navMenuBtn" aria-label="Open menu" aria-expanded="false"
+            aria-controls="navDrawer"><span class="nm-bar"></span><span class="nm-bar"></span><span
+              class="nm-bar"></span></button></span>
+        <nav class="top-links">
+          <div class="tl-menu">
+            <button type="button" class="tl-more" aria-haspopup="menu" aria-expanded="false"><svg
+                class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+                stroke-linecap="round" stroke-linejoin="round">
+                <rect x="4" y="4" width="6.5" height="6.5" rx="1.5" />
+                <rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5" />
+                <rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5" />
+                <rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5" />
+              </svg>More tools<svg class="tl-chev" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+                <path d="m6 9 6 6 6-6" />
+              </svg></button>
+            <div class="tl-pop">
+              <div class="tl-card" role="menu" aria-label="More tools">
+                <a role="menuitem" href="../photostudio/photostudio.html"><svg
+                    class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M4 8h3l2-3h6l2 3h3v11H4z" />
+                    <circle cx="12" cy="13" r="3.5" />
+                  </svg><span>Photo Studio</span></a>
+                <a role="menuitem" href="../signature/signature.html"><svg
+                    class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="m4 15 8-8 5 5-6 6H7z" />
+                    <path d="M13 20h7M15 5l2-2 4 4-2 2" />
+                  </svg><span>Signature Clean-up</span></a>
+                <div class="sub">
+                  <button type="button" class="sub-btn" role="menuitem" aria-haspopup="menu" aria-expanded="false"><svg
+                      class="tl-item-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                      <rect x="3" y="8" width="18" height="12" rx="2" />
+                      <path d="M9 8V5h6v3M3 13h18M11 13v2h2v-2" />
+                    </svg><span>Doc Tools</span><span class="sub-arrow">&gt;</span></button>
+                  <div class="sub-pop">
+                    <div class="tl-card" role="menu" aria-label="Doc Tools">
+                      <div class="sub">
+                        <button type="button" class="sub-btn" role="menuitem" aria-haspopup="menu"
+                          aria-expanded="false"><span>Conversions</span><span class="sub-arrow">&gt;</span></button>
+                        <div class="sub-pop">
+                          <div class="tl-card" role="menu" aria-label="Conversions">
+                            <a role="menuitem" href="wordtopdf.html" aria-current="page"><svg class="tl-item-ico"
+                                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                                <path d="M6 2h9l5 5v15H6z" />
+                                <path d="M15 2v5h5" />
+                                <text x="13" y="17.5" font-size="6" font-weight="700" text-anchor="middle"
+                                  fill="currentColor" stroke="none">PDF</text>
+                              </svg><span>Word to PDF</span></a>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+          <button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="9" />
+              <path d="M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.7.4-1 .9-1 1.7M12 17h.01" />
+            </svg>Help Center</button>
+          <button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 5h11a1 1 0 0 1 1 1v7a1 1 0 0 1-1 1H9l-4 3v-3H4a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1z" />
+              <path d="M19 9h1a1 1 0 0 1 1 1v8l-3-2h-5a1 1 0 0 1-1-1v-1" />
+            </svg>FAQ</button>
+          <button type="button"><svg class="tl-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+              stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="3" y="5" width="18" height="14" rx="2" />
+              <path d="m3.5 6.5 8.5 6.5 8.5-6.5" />
+            </svg>Contact</button>
+        </nav>
+        <div class="top-actions">
+          <button class="icon-button" id="themeToggle" type="button" role="switch" aria-checked="false"
+            aria-label="Toggle dark theme"><span class="tt-knob"></span><svg class="tt-sun" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round">
+              <circle cx="12" cy="12" r="4" />
+              <path
+                d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42" />
+            </svg><svg class="tt-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+              stroke-linecap="round" stroke-linejoin="round">
+              <path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z" />
+            </svg></button>
+        </div>
+      </header>
+
+      <div class="content">
+        <section class="hero">
+          <div class="hero-copy">
+            <h1>Word to PDF<br>Converter</h1>
+            <p>Turn your Word document into a PDF, right in your browser.</p>
+          </div>
+          <div class="mascot-scene" aria-label="FileGarage magician beaver mascot">
+            <div class="blob"></div>
+            <svg id="beaver" class="mascot-art" viewBox="-40 -86 550 656" role="img"
+              aria-label="Magician beaver pulling a Word document out of his hat and converting it into a PDF">
+              <defs>
+                <clipPath id="clipEyeL">
+                  <circle cx="146" cy="126" r="36" />
+                </clipPath>
+                <clipPath id="clipEyeR">
+                  <circle cx="268" cy="126" r="27" />
+                </clipPath>
+                <clipPath id="clipLidL">
+                  <circle cx="146" cy="126" r="37.5" />
+                </clipPath>
+                <clipPath id="clipLidR">
+                  <circle cx="268" cy="126" r="28.5" />
+                </clipPath>
+                <!-- Clips the DOCX below the open hat rim while it is pulled out of the hat -->
+                <clipPath id="hatPullClip" clipPathUnits="userSpaceOnUse">
+                  <rect id="hatPullClipRect" x="-120" y="-160" width="760" height="560" />
+                </clipPath>
+              </defs>
+
+              <path id="tail" d="M380,236 C432,214 469,262 469,306 C469,352 440,396 384,412 Z" fill="#5d3221" />
+              <ellipse cx="143" cy="536" rx="34" ry="17" fill="#f28619" />
+              <ellipse cx="266" cy="536" rx="39" ry="17" fill="#f28619" />
+
+              <g id="ears">
+                <circle cx="93" cy="45" r="32" fill="#5d3422" />
+                <circle cx="334" cy="43" r="32" fill="#5d3422" />
+              </g>
+
+              <!-- Magician cloak behind body -->
+              <path id="cape"
+                d="M96,190 Q0,330 -18,535 Q70,505 130,540 Q232,500 334,540 Q394,505 482,535 Q464,330 368,190 Z"
+                fill="#3b2463" />
+
+              <path id="body" fill="#a36337"
+                d="M232,3 C330,3 418,60 424,190 C430,320 420,430 395,490 C375,525 320,537 232,537 C144,537 92,525 72,490 C45,430 38,320 42,190 C48,60 134,3 232,3 Z" />
+
+              <g id="face">
+                <g id="browLg">
+                  <path d="M104,86 Q130,66 162,70" fill="none" stroke="#5f2b13" stroke-width="6"
+                    stroke-linecap="round" />
+                </g>
+                <g id="browRg">
+                  <path d="M240,58 Q282,38 318,68" fill="none" stroke="#5f2b13" stroke-width="6"
+                    stroke-linecap="round" />
+                </g>
+
+                <circle cx="146" cy="126" r="36" fill="#fff" />
+                <g clip-path="url(#clipEyeL)">
+                  <g id="pupL">
+                    <circle cx="153" cy="128" r="12.5" fill="#583225" />
+                  </g>
+                </g>
+                <path id="lidL" d="M100,80H200V121Q146,108 100,121Z" fill="#a36337" clip-path="url(#clipLidL)" />
+                <path id="lashL" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                  opacity="0" />
+
+                <circle cx="268" cy="126" r="27" fill="#fff" />
+                <g clip-path="url(#clipEyeR)">
+                  <g id="pupR">
+                    <circle cx="266" cy="128" r="11" fill="#583225" />
+                  </g>
+                </g>
+                <path id="lidR" d="M230,90H310V119Q268,110 230,119Z" fill="#a36337" clip-path="url(#clipLidR)" />
+                <path id="lashR" d="" fill="none" stroke="#5f2b13" stroke-width="5.5" stroke-linecap="round"
+                  opacity="0" />
+
+                <path
+                  d="M215,138 C250,138 268,160 268,205 C268,240 250,252 215,252 C180,252 162,240 162,205 C162,160 180,138 215,138 Z"
+                  fill="#d48a27" />
+                <path d="M210,176 L210,248" fill="none" stroke="#62321e" stroke-width="4.5" stroke-linecap="round" />
+                <path id="mouth" d="M146,222 C150,246 178,254 210,248 C242,254 272,246 276,222" fill="none"
+                  stroke="#62321e" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round" />
+                <path d="M186,158 C186,146 234,146 234,158 C234,172 218,183 210,183 C202,183 186,172 186,158 Z"
+                  fill="#5f3423" />
+                <path d="M190,250 H234 V268 a6,6 0 0 1 -6,6 H196 a6,6 0 0 1 -6,-6 Z" fill="#ede9e6" />
+                <path d="M212,250 V274" stroke="#c9c3be" stroke-width="2" />
+                <path id="chin" d="M165,292 C190,306 232,306 256,288" fill="none" stroke="#965632" stroke-width="5"
+                  stroke-linecap="round" />
+              </g>
+
+              <!-- Cloak collar + gold clasp -->
+              <path d="M84,296 Q232,350 382,296 L360,322 Q232,372 106,322 Z" fill="#3b2463" />
+              <circle cx="232" cy="336" r="13" fill="#ffd84d" />
+
+              <!-- Hat back (crown + purple band + star + brim ellipse). Origin (0,0) = brim centre -->
+              <g id="hatBack">
+                <g id="hatCrown">
+                  <path d="M-88,0 L-72,-84 Q0,-102 72,-84 L88,0 Z" fill="#24202e" />
+                  <path d="M-83,-38 Q0,-22 83,-38 L87,-10 Q0,7 -87,-10 Z" fill="#6d3fb0" />
+                  <path d="M0,-74 l5.5,12.5 13.5,1 -10,9 3.5,13.5 -12.5,-7 -12.5,7 3.5,-13.5 -10,-9 13.5,-1 z"
+                    fill="#ffd84d" />
+                </g>
+                <ellipse cx="0" cy="0" rx="132" ry="19" fill="#24202e" />
+                <!-- Dark hollow opening (fades in when hat is flipped upside-down in front of the beaver) -->
+                <ellipse id="hatHole" cx="0" cy="0" rx="92" ry="14" fill="#0e0a15" opacity="0" />
+              </g>
+
+              <!-- DOCX file clipped to hat rim while emerging from inside the upside-down hat -->
+              <g id="docxPullLayer">
+                <g id="docx" opacity="0">
+                  <path d="M-42,-55 H20 L42,-33 V55 H-42 Z" fill="#fff" stroke="#2b579a" stroke-width="5" />
+                  <path d="M20,-55 V-33 H42" fill="#dbeafe" stroke="#2b579a" stroke-width="3"
+                    stroke-linejoin="round" />
+                  <path d="M-28,-32 H12 M-28,-18 H28 M-28,-4 H28" stroke="#b9bcc4" stroke-width="5"
+                    stroke-linecap="round" />
+                  <rect x="-42" y="12" width="84" height="28" fill="#2b579a" />
+                  <text y="33" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21"
+                    font-weight="700" fill="#fff">DOCX</text>
+                </g>
+              </g>
+
+              <!-- Front lip of the brim (drawn in front of the DOCX while emerging so it rises out of the cavity) -->
+              <g id="hatFront" opacity="0">
+                <path d="M-132,0 A132,19 0 0,0 132,0 A132,15 0 0,1 -132,0 Z" fill="#312c3e" />
+                <path d="M-92,0 A92,13 0 0,0 92,0" fill="none" stroke="#181322" stroke-width="3" />
+              </g>
+
+              <!-- Output PDF file -->
+              <g id="pdf" opacity="0">
+                <path d="M-42,-55 H20 L42,-33 V55 H-42 Z" fill="#fff" stroke="#d93831" stroke-width="5" />
+                <path d="M20,-55 V-33 H42" fill="#fee2e2" stroke="#d93831" stroke-width="3"
+                  stroke-linejoin="round" />
+                <path d="M-28,-32 H12 M-28,-18 H28 M-28,-4 H28" stroke="#b9bcc4" stroke-width="5"
+                  stroke-linecap="round" />
+                <rect x="-42" y="12" width="84" height="28" fill="#d93831" />
+                <text y="33" text-anchor="middle" font-family="Plus Jakarta Sans, Arial, sans-serif" font-size="21"
+                  font-weight="700" fill="#fff">PDF</text>
+              </g>
+
+              <!-- Free left arm + paw (pulls DOCX out of the hat) -->
+              <path id="aL" fill="none" stroke="#98582f" stroke-width="34" stroke-linecap="round" />
+              <circle id="pL" r="20" fill="#7d4426" />
+
+              <!-- Wand right arm + wand + paw (takes off hat, holds hat in front of belly, puts hat back, casts spell) -->
+              <path id="aR" fill="none" stroke="#98582f" stroke-width="34" stroke-linecap="round" />
+              <path id="wand" stroke="#1d1a22" stroke-width="10" stroke-linecap="round" />
+              <path id="tip" stroke="#fff" stroke-width="10" stroke-linecap="round" />
+              <circle id="pR" r="20" fill="#7d4426" />
+
+              <!-- Magic sparkles & smoke puff -->
+              <g id="spark" fill="#ffd84d" opacity="0">
+                <path d="M0,-18 L5,-5 18,0 5,5 0,18 -5,5 -18,0 -5,-5 Z" />
+              </g>
+              <g id="spark2" fill="#fff6b8" opacity="0">
+                <path d="M0,-12 L3.5,-3.5 12,0 3.5,3.5 0,12 -3.5,3.5 -12,0 -3.5,-3.5 Z" />
+              </g>
+              <g id="smoke" fill="#8d8a93" opacity="0">
+                <circle r="28" />
+                <circle cx="28" cy="-18" r="22" />
+                <circle cx="-26" cy="-22" r="18" />
+              </g>
+            </svg>
+          </div>
+        </section>
+
+        <section class="workspace wt-ws">
+          <!-- Sub-window 1: Upload Word document -->
+          <div class="panel drop-panel">
+            <div class="dropzone" id="dropzone">
+              <div id="dragOverlay" aria-hidden="true">
+                <svg class="drag-fx" viewBox="-40 -60 680 420" preserveAspectRatio="xMidYMax meet" aria-hidden="true">
+                  <defs>
+                    <linearGradient id="dragMugBody" x1="0" x2="1" y1="0" y2="0">
+                      <stop offset="0" stop-color="#fffdf8" />
+                      <stop offset="1" stop-color="#e6dccb" />
+                    </linearGradient>
+                  </defs>
+                  <path class="splat s1" />
+                  <path class="splat s2" />
+                  <path class="splat s3" />
+                  <g class="swirl">
+                    <ellipse cx="170" cy="230" rx="130" ry="46" />
+                    <ellipse cx="430" cy="140" rx="150" ry="52" />
+                    <ellipse cx="330" cy="310" rx="170" ry="40" />
+                  </g>
+                  <path class="stream" pathLength="1" d="M302 124 Q268 128 258 352" />
+                  <path class="stream hl" pathLength="1" d="M302 124 Q268 128 258 352" />
+                  <g id="dragDrops"></g>
+                  <g class="mug">
+                    <path d="M38 -24 C 80 -32 80 30 36 22" fill="none" stroke="#efe6d8" stroke-width="10"
+                      stroke-linecap="round" />
+                    <path d="M38 -24 C 80 -32 80 30 36 22" fill="none" stroke="#d8cbb7" stroke-width="1.5"
+                      stroke-linecap="round" transform="translate(0 -5.5)" />
+                    <path d="M-40 -45 H40 V24 Q40 46 18 46 H-18 Q-40 46 -40 24 Z" fill="url(#dragMugBody)"
+                      stroke="#d8cbb7" stroke-width="2" />
+                    <rect x="-39" y="2" width="78" height="12" fill="#c8562e" />
+                    <rect x="-31" y="-38" width="6" height="42" rx="3" fill="#fff" opacity=".6" />
+                    <ellipse cx="0" cy="-45" rx="40" ry="9" fill="#a3540f" stroke="#efe6d8" stroke-width="3" />
+                    <ellipse cx="-8" cy="-46" rx="20" ry="3.5" fill="#d98e30" />
+                    <g class="puff" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".7">
+                      <path d="M-12 -60 q-9 -11 0 -22 t0 -20" />
+                      <path d="M10 -60 q-9 -11 0 -22 t0 -20" />
+                    </g>
+                  </g>
+                  <g class="steam">
+                    <ellipse cx="150" cy="345" rx="42" ry="22" />
+                    <ellipse cx="300" cy="350" rx="50" ry="24" />
+                    <ellipse cx="450" cy="345" rx="42" ry="22" />
+                  </g>
+                </svg>
+                <div class="drag-content">
+                  <span class="drag-title">Drop it like it's hot coffee!</span>
+                  <span class="drag-sub">Your document stays on this device</span>
+                </div>
+              </div>
+
+              <div class="doc-badge-preview" id="docBadgePreview" hidden>
+                <div class="doc-sheet-ico" aria-hidden="true">
+                  <svg viewBox="0 0 64 80" fill="none">
+                    <path d="M8 6a4 4 0 0 1 4-4h28l18 18v54a4 4 0 0 1-4 4H12a4 4 0 0 1-4-4V6z" fill="#fffefa"
+                      stroke="#2b579a" stroke-width="3" />
+                    <path d="M40 2v14a4 4 0 0 0 4 4h14" fill="#dbeafe" stroke="#2b579a" stroke-width="2.5"
+                      stroke-linejoin="round" />
+                    <rect x="14" y="28" width="32" height="14" rx="4" fill="#2b579a" />
+                    <text id="docBadgeText" x="30" y="38.5" text-anchor="middle" fill="#fff" font-family="Plus Jakarta Sans, sans-serif"
+                      font-size="8.5" font-weight="700">DOCX</text>
+                    <path d="M16 51h32M16 59h24M16 67h28" stroke="#cbd5e1" stroke-width="3" stroke-linecap="round" />
+                  </svg>
+                </div>
+                <p class="doc-preview-name" id="docPreviewName"></p>
+                <div class="doc-preview-meta" id="docPreviewMeta"></div>
+              </div>
+
+              <svg class="upload-icon" id="uploadIcon" viewBox="0 0 80 64" fill="none" stroke="currentColor"
+                stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M24 46h-2a11 11 0 0 1-1.5-21.9A17 17 0 0 1 53 21.5 12.5 12.5 0 0 1 56 46H24z" />
+                <path d="M40 43V27M33 34l7-7 7 7" />
+                <path d="M62 12l4-5M69 19l6-2M58 6l1-5" stroke="#f4b400" stroke-width="3" />
+              </svg>
+              <h3 id="dropTitle">Drag &amp; Drop Your Word File Here</h3>
+              <p id="dropSub">or click to browse (.docx, .docm, .dotx, .dotm)</p>
+              <p class="file-name" id="fileName"></p>
+              <input type="file" id="fileInput" accept=".docx,.docm,.dotx,.dotm">
+              <div class="drop-actions">
+                <button class="primary" id="uploadButton" type="button"><svg class="btn-ico" viewBox="0 0 24 24"
+                    fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 16V4m-5 5 5-5 5 5M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4" />
+                  </svg>Upload Document</button>
+              </div>
+              <div id="scannerLaser" class="hidden"></div>
+              <div id="scanningOverlay" class="hidden"><span class="so-text">Converting…</span></div>
+            </div>
+            <div class="drop-extras" id="dropExtras">
+              <div class="drop-extras-actions" id="dropExtrasActions"></div>
+            </div>
+          </div>
+
+          <!-- Sub-window 2: Page Settings & Export Options (blurred via .portal-lock-overlay before upload) -->
+          <div class="panel settings-panel portal-locked">
+            <div class="wt-mode" id="settingsModeGroup" role="group" aria-label="Settings mode"><button type="button" data-mode="basic" aria-pressed="true">Basic</button><button type="button" data-mode="advanced" aria-pressed="false">Advanced</button></div>
+            <div id="portalLockOverlay" class="portal-lock-overlay" aria-hidden="false">
+              <div class="pl-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor"
+                  stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M6 2h9l5 5v15H6z M15 2v5h5" />
+                </svg></div>
+              <p class="pl-title">Upload a Word document to configure options</p>
+            </div>
+
+            <div class="field ps-field" id="pRangeField">
+              <label class="label" id="pRangeLabel" for="pRange"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/></svg>Page range</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pRange" tabindex="-1" aria-hidden="true" aria-describedby="pRangeSub"><option value="all" data-sub="The whole thing" selected>Print All Pages</option><option value="current" data-sub="First / active page only">Print Current Page</option><option value="custom" data-sub="Specific pages or ranges">Custom Print</option><option value="odd" data-sub="1, 3, 5, ...">Only Print Odd Pages</option><option value="even" data-sub="2, 4, 6, ...">Only Print Even Pages</option></select>
+              </div>
+              <small class="ps-sub" id="pRangeSub"></small>
+
+            </div>
+
+            <div class="field ps-field" id="pSidesField">
+              <label class="label" id="pSidesLabel" for="pSides"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/><path d="M3 5v14"/></svg>Print sides</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pSides" tabindex="-1" aria-hidden="true" aria-describedby="pSidesSub"><option value="one" data-sub="Only print on one side of the page" selected>Print One Sided</option><option value="long" data-sub="Automatic two-sided: saved as a PDF viewer preference">Print on Both Sides (long edge)</option><option value="short" data-sub="Automatic two-sided: saved as a PDF viewer preference">Print on Both Sides (short edge)</option><option value="manual" data-sub="Reload paper to print second side. Choose this in your print dialog.">Manually Print on Both Sides</option></select>
+              </div>
+              <small class="ps-sub" id="pSidesSub"></small>
+            </div>
+
+            <div class="ps-tray" id="pPagesTray" hidden>
+              <label class="label ps-pages-label" for="pPagesInput">Pages:</label>
+              <div class="ps-pages"><input class="text-input" id="pPagesInput" type="text" inputmode="text" placeholder="e.g. 1-3, 5" autocomplete="off" aria-describedby="pPagesError">
+                <button type="button" class="ps-info" aria-label="Page range syntax" aria-describedby="pPagesTip">i</button>
+                <span class="ps-tip" role="tooltip" id="pPagesTip">Single pages or ranges, separated by commas. Example: 1, 3, 5-8</span></div>
+              <p class="ps-error" id="pPagesError" role="alert" hidden></p>
+            </div>
+            <div class="field ps-field" id="pCollateField">
+              <label class="label" id="pCollateLabel" for="pCollate"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h12v13H4zM8 3h12v13"/></svg>Collation</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pCollate" tabindex="-1" aria-hidden="true" aria-describedby="pCollateSub"><option value="on" data-sub="1,2,3  1,2,3  1,2,3 (full copies in sequence)" selected>Collated</option><option value="off" data-sub="1,1,1  2,2,2  3,3,3 (grouped by page)">Uncollated</option></select>
+              </div>
+              <small class="ps-sub" id="pCollateSub"></small>
+            </div>
+
+            <div class="field ps-field" id="pOrientField">
+              <label class="label" id="pOrientLabel" for="pOrient"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/></svg>Orientation</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pOrient" tabindex="-1" aria-hidden="true" aria-describedby="pOrientSub"><option value="portrait" data-sub="" selected>Portrait Orientation</option><option value="landscape" data-sub="">Landscape Orientation</option></select>
+              </div>
+              <small class="ps-sub" id="pOrientSub"></small>
+            </div>
+
+            <div class="field ps-field" id="pSizeField">
+              <label class="label" id="pSizeLabel" for="pSize"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 2h9l5 5v15H6z"/></svg>Paper size</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pSize" tabindex="-1" aria-hidden="true" aria-describedby="pSizeSub"><option value="letter" data-sub="">Letter (21.59 × 27.94 cm)</option><option value="legal" data-sub="">Legal (21.59 × 35.56 cm)</option><option value="tabloid" data-sub="">Tabloid (27.94 × 43.18 cm)</option><option value="statement" data-sub="">Statement (13.97 × 21.59 cm)</option><option value="executive" data-sub="">Executive (18.42 × 26.67 cm)</option><option value="a3" data-sub="">A3 (29.7 × 42.0 cm)</option><option value="a4" data-sub="" selected>A4 (21.0 × 29.7 cm)</option><option value="a5" data-sub="">A5 (14.8 × 21.0 cm)</option><option value="b4" data-sub="">B4 (JIS) (25.7 × 36.4 cm)</option><option value="b5" data-sub="">B5 (JIS) (18.2 × 25.7 cm)</option><option value="custom" data-sub="Your own width and height">Custom Size</option></select>
+              </div>
+              <small class="ps-sub" id="pSizeSub"></small>
+              
+            </div>
+
+            <div class="field ps-field" id="pMarginField">
+              <label class="label" id="pMarginLabel" for="pMargin"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM8 3v18M16 3v18"/></svg>Margins</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pMargin" tabindex="-1" aria-hidden="true" aria-describedby="pMarginSub"><option value="normal" data-sub="Top 2.54, Bottom 2.54, Left 2.54, Right 2.54 cm" selected>Normal</option><option value="narrow" data-sub="Top 1.27, Bottom 1.27, Left 1.27, Right 1.27 cm">Narrow</option><option value="moderate" data-sub="Top 2.54, Bottom 2.54, Left 1.91, Right 1.91 cm">Moderate</option><option value="wide" data-sub="Top 2.54, Bottom 2.54, Left 5.08, Right 5.08 cm">Wide</option><option value="mirrored" data-sub="Top 2.54, Bottom 2.54, Inside 3.18, Outside 2.54 cm">Mirrored</option><option value="office2003" data-sub="Top 2.54, Bottom 2.54, Left 3.18, Right 3.18 cm">Office 2003 Default</option><option value="custom" data-sub="Enter your own values">Custom Margins</option></select>
+              </div>
+              <small class="ps-sub" id="pMarginSub"></small>
+              
+            </div>
+
+            <div class="ps-tray ps-custom-size" id="pCustomSize" role="group" aria-labelledby="pCustomSizeTitle" hidden><span class="ps-tray-title" id="pCustomSizeTitle">Custom Paper Size</span><label>Width (cm)<input class="text-input" id="pWidth" type="number" min="5" max="100" step="0.01" value="21.59"></label><label>Height (cm)<input class="text-input" id="pHeight" type="number" min="5" max="100" step="0.01" value="27.94"></label><p class="ps-error" id="pSizeError" role="alert" hidden></p></div>
+            <div class="ps-tray ps-custom-margins" id="pCustomMargins" role="group" aria-labelledby="pCustomMarginsTitle" hidden><span class="ps-tray-title" id="pCustomMarginsTitle">Custom Margins</span><label>Top (cm)<input class="text-input" id="mTop" type="number" min="0" max="10" step="0.01" value="2.54"></label><label>Bottom (cm)<input class="text-input" id="mBottom" type="number" min="0" max="10" step="0.01" value="2.54"></label><label>Gutter (cm)<input class="text-input" id="mGutter" type="number" min="0" max="10" step="0.01" value="0"></label><label>Left (cm)<input class="text-input" id="mLeft" type="number" min="0" max="10" step="0.01" value="2.54"></label><label>Right (cm)<input class="text-input" id="mRight" type="number" min="0" max="10" step="0.01" value="2.54"></label><div><label id="mGutterPosLabel" for="mGutterPos">Gutter position</label><select class="text-input" id="mGutterPos" aria-label="Gutter position"><option value="left">Left</option><option value="top">Top</option></select></div><p class="ps-error" id="pMarginError" role="alert" hidden></p></div>
+
+            <div class="field ps-field" id="pPerSheetField">
+              <label class="label" id="pPerSheetLabel" for="pPerSheet"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 3h16v18H4zM12 3v18M4 12h16"/></svg>Pages per sheet</label>
+              <div class="country-picker dd wt-dd">
+                <select class="text-input country-native" id="pPerSheet" tabindex="-1" aria-hidden="true" aria-describedby="pPerSheetSub"><option value="1" data-sub="" selected>1 Page Per Sheet</option><option value="2" data-sub="">2 Pages Per Sheet</option><option value="4" data-sub="">4 Pages Per Sheet</option><option value="6" data-sub="">6 Pages Per Sheet</option><option value="8" data-sub="">8 Pages Per Sheet</option><option value="16" data-sub="">16 Pages Per Sheet</option></select>
+              </div>
+              <small class="ps-sub" id="pPerSheetSub"></small>
+            </div>
+
+            <div class="field ps-field" id="pCopiesField">
+              <label class="label" for="pCopies">Copies</label>
+              <input class="text-input" id="pCopies" type="number" min="1" max="99" step="1" value="1" aria-describedby="pCopiesError">
+              <p class="ps-error" id="pCopiesError" role="alert" hidden></p>
+            </div>
+
+            <div class="xo-section" id="exportOptionsSection">
+              <span class="label" id="xoLabel">Export options</span>
+              <div class="xo-matrix" role="group" aria-labelledby="xoLabel">
+                <label class="xo-card"><input type="radio" name="exportMode" value="open" checked><span><b>Passwordless Export</b><small>Anyone with the file can open it.</small></span></label>
+                <label class="xo-card"><input type="radio" name="exportMode" value="password"><span><b>Password Export</b><small>A password is needed to open it.</small></span></label>
+                <div class="xo-fields" id="passwordFields">
+                <div class="field">
+                  <label class="label" for="pdfPassword">Enter password</label>
+                  <div class="pw-wrap">
+                    <input class="text-input" id="pdfPassword" type="password" autocomplete="new-password" maxlength="32" autocapitalize="off" spellcheck="false" disabled>
+                    <button type="button" class="pw-toggle" data-for="pdfPassword" aria-label="Show password" aria-pressed="false" disabled>Show</button>
+                  </div>
+                </div>
+                <div class="field">
+                  <label class="label" for="pdfPasswordConfirm">Retype password to confirm</label>
+                  <div class="pw-wrap">
+                    <input class="text-input" id="pdfPasswordConfirm" type="password" autocomplete="new-password" maxlength="32" autocapitalize="off" spellcheck="false" disabled>
+                    <button type="button" class="pw-toggle" data-for="pdfPasswordConfirm" aria-label="Show password" aria-pressed="false" disabled>Show</button>
+                  </div>
+                </div>
+                </div>
+                <p class="xo-note">Basic protection only (40-bit). Do not rely on it for sensitive documents.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="panel pv-panel" id="pdfPreviewPanel" hidden>
+            <div class="pv-bar">
+              <span class="pv-name" id="pvName">output.pdf</span>
+              <span class="pv-status" id="pvStatus" role="status"></span>
+              <button type="button" id="pvOut" aria-label="Zoom out">&minus;</button>
+              <span id="pvZoom">75%</span>
+              <button type="button" id="pvIn" aria-label="Zoom in">+</button>
+            </div>
+            <div class="pv-stage" id="pvStage" tabindex="0" aria-label="PDF preview pages"></div>
+          </div>
+        </section>
+
+        <div class="photo-actions">
+          <button class="photo-act" id="removeBtn" type="button" disabled><svg class="btn-ico" viewBox="0 0 24 24"
+              fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3" />
+            </svg>Remove Document</button>
+        </div>
+        <button class="download-btn" id="actionBtn" type="button" disabled>Convert to PDF</button>
+        <p id="msg" role="alert"></p>
+        <p class="footer-note">Your document is converted on your device and is never uploaded.</p>
+      </div>
+    </main>
+
+    <footer class="site-footer">
+      <span>© 2026 TheFileGarage</span>
+      <button type="button">Legal Notice</button>
+      <button type="button">Privacy Policy</button>
+      <button type="button">Terms of Service</button>
+    </footer>
+  </div>
+
+  <div id="navDrawerBackdrop"></div>
+  <aside id="navDrawer" aria-label="Menu"></aside>
+
+  <div class="treat-card" id="treatCard" role="dialog" aria-live="polite" aria-label="A sweet offer">
+    <div class="cb-views">
+      <div class="cb-view" id="cbAsk">
+        <h4 class="cb-title">Psst… fancy a cookie?</h4>
+        <p class="cb-text">We bake a few teeny-tiny cookies to remember your settings. Zero calories. We checked.</p>
+        <div class="cb-actions">
+          <button class="cb-btn yes" id="cbYes" type="button">Sweet!</button>
+          <button class="cb-btn no" id="cbNo" type="button">Sorry, I'm on a diet</button>
+        </div>
+      </div>
+      <div class="cb-view reply off" id="cbReply" aria-hidden="true">
+        <h4 class="cb-title" id="cbReplyTitle"></h4>
+        <p class="cb-text" id="cbReplyText"></p>
+      </div>
+    </div>
+  </div>
+  <div class="treat" id="treat" aria-hidden="true">
+    <div class="treat-hop" id="treatHop">
+      <div class="treat-spin" id="treatSpin">
+        <svg viewBox="0 0 100 100">
+          <circle cx="50" cy="50" r="48" fill="#d99a52" />
+          <circle cx="50" cy="50" r="48" fill="none" stroke="#b9772f" stroke-width="3" />
+          <circle cx="50" cy="50" r="40" fill="none" stroke="#e8b878" stroke-width="2" opacity=".6"
+            stroke-dasharray="3 6" />
+          <g fill="#4a2a1a">
+            <ellipse cx="30" cy="32" rx="8" ry="6" transform="rotate(20 30 32)" />
+            <ellipse cx="63" cy="25" rx="7" ry="5" transform="rotate(-25 63 25)" />
+            <ellipse cx="73" cy="52" rx="8" ry="6" transform="rotate(35 73 52)" />
+            <ellipse cx="48" cy="49" rx="7" ry="5" transform="rotate(-10 48 49)" />
+            <ellipse cx="27" cy="63" rx="8" ry="6" transform="rotate(-30 27 63)" />
+            <ellipse cx="54" cy="75" rx="8" ry="6" transform="rotate(15 54 75)" />
+            <ellipse cx="78" cy="73" rx="5" ry="4" />
+            <ellipse cx="18" cy="47" rx="4.5" ry="3.5" />
+            <ellipse cx="70" cy="34" rx="4" ry="3" />
+          </g>
+          <g fill="#6a4128" opacity=".7">
+            <ellipse cx="28" cy="30" rx="3" ry="2" transform="rotate(20 28 30)" />
+            <ellipse cx="61" cy="23" rx="2.5" ry="1.7" />
+            <ellipse cx="71" cy="50" rx="3" ry="2" />
+            <ellipse cx="25" cy="61" rx="3" ry="2" />
+            <ellipse cx="52" cy="73" rx="3" ry="2" />
+          </g>
+        </svg>
+      </div>
+    </div>
+  </div>
+
+  <div class="notice-modal" id="errorPopupModal" role="alertdialog" aria-modal="true" aria-labelledby="errorPopupTitle" aria-describedby="errorPopupText" hidden>
+    <div class="notice-dialog">
+      <h2 class="notice-title" id="errorPopupTitle">Check your password</h2>
+      <div class="notice-body"><p id="errorPopupText"></p></div>
+      <div class="notice-actions">
+        <button class="notice-btn notice-continue" id="errorPopupOk" type="button">OK</button>
+      </div>
+    </div>
+  </div>
+
+
+  <script src="vendor/jszip.min.js"></script>
+  <script src="vendor/docx-preview.min.js"></script>
+  <script src="vendor/html2canvas.min.js"></script>
+  <script src="vendor/jspdf.umd.min.js"></script>
+  <script src="wordtopdf.js"></script>
+</body>
+
+</html>
