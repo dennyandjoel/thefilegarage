@@ -25,31 +25,41 @@
 
   const tlMenu = document.querySelector('.tl-menu');
   const tlMore = tlMenu ? tlMenu.querySelector('.tl-more') : null;
-  const tlSub = tlMenu ? tlMenu.querySelector('.tl-sub') : null;
-  const tlSubTrigger = tlSub ? tlSub.querySelector('.tl-sub-trigger') : null;
-  const tlSubPop = tlSub ? tlSub.querySelector('.tl-sub-pop') : null;
+  const tlSubs = tlMenu ? Array.from(tlMenu.querySelectorAll('.sub')) : [];
 
   let tlPinned = false;
-  let tlSubPinned = false;
 
   const isDrawerMode = () => !!(tlMenu && tlMenu.closest('#navDrawer'));
 
-  const setTlSubOpen = open => {
-    if (!tlSub || !tlSubTrigger) return;
-    tlSub.classList.toggle('open', open);
-    tlSubTrigger.setAttribute('aria-expanded', String(open));
+  const setSub = (s, open) => {
+    if (!s) return;
+    const trigger = s.firstElementChild;
+    s.classList.toggle('open', open);
+    if (trigger) trigger.setAttribute('aria-expanded', String(open));
+    if (!open) {
+      s.pinned = false;
+      s.classList.remove('flip');
+      s.querySelectorAll('.sub').forEach(child => setSub(child, false));
+      return;
+    }
+    if (isDrawerMode()) {
+      s.classList.remove('flip');
+      return;
+    }
+    const pop = s.children[1];
+    s.classList.remove('flip');
+    if (pop && pop.getBoundingClientRect().right > window.innerWidth - 8) {
+      s.classList.add('flip');
+    }
   };
 
-  const unpinTlSub = () => {
-    tlSubPinned = false;
-    setTlSubOpen(false);
-  };
+  const clearSubs = () => tlSubs.forEach(s => setSub(s, false));
 
   const setTlOpen = open => {
     if (!tlMenu || !tlMore) return;
     tlMenu.classList.toggle('open', open);
     tlMore.setAttribute('aria-expanded', String(open));
-    if (!open) unpinTlSub();
+    if (!open) clearSubs();
   };
 
   const unpinTl = () => {
@@ -69,8 +79,7 @@
       setTlOpen(tlPinned);
     });
     tlMenu.querySelector('.tl-pop').addEventListener('click', e => {
-      // Do not close the menu when clicking the Doc Toolkit submenu trigger itself.
-      if (e.target.closest('.tl-sub-trigger')) return;
+      if (e.target.closest('.sub-btn')) return;
       if (!e.target.closest('a, button')) return;
       unpinTl();
     });
@@ -79,38 +88,51 @@
     });
   }
 
-  if (tlSub && tlSubTrigger) {
-    // Same hover/click-pin logic as .tl-menu
-    tlSub.addEventListener('pointerenter', e => {
-      if (e.pointerType === 'mouse' && !isDrawerMode()) setTlSubOpen(true);
-    });
-    tlSub.addEventListener('pointerleave', e => {
-      if (e.pointerType === 'mouse' && !tlSubPinned && !isDrawerMode()) setTlSubOpen(false);
-    });
-    tlSubTrigger.addEventListener('click', e => {
-      e.stopPropagation();
-      tlSubPinned = !tlSubPinned;
-      setTlSubOpen(tlSubPinned);
-    });
-    tlSubTrigger.addEventListener('keydown', e => {
-      if (e.key === 'ArrowRight' || (isDrawerMode() && e.key === 'ArrowDown')) {
-        e.preventDefault();
-        tlSubPinned = true;
-        setTlSubOpen(true);
-        const first = tlSubPop && tlSubPop.querySelector('a, button');
-        if (first) first.focus();
+  tlSubs.forEach(s => {
+    const trigger = s.firstElementChild;
+    const hover = (e, open) => {
+      if (e.pointerType !== 'mouse' || isDrawerMode()) return;
+      if (open) {
+        Array.from(s.parentElement.children).forEach(sib => {
+          if (sib !== s && sib.classList && sib.classList.contains('sub')) setSub(sib, false);
+        });
+        setSub(s, true);
+      } else if (!s.pinned) {
+        setSub(s, false);
       }
-    });
-    if (tlSubPop) {
-      tlSubPop.addEventListener('keydown', e => {
-        if (e.key === 'ArrowLeft') {
+    };
+    s.addEventListener('pointerenter', e => hover(e, true));
+    s.addEventListener('pointerleave', e => hover(e, false));
+    if (trigger) {
+      trigger.addEventListener('click', e => {
+        e.stopPropagation();
+        const next = !s.pinned;
+        s.pinned = next;
+        setSub(s, next);
+      });
+      trigger.addEventListener('keydown', e => {
+        if (e.key === 'ArrowRight' || (isDrawerMode() && e.key === 'ArrowDown')) {
           e.preventDefault();
-          unpinTlSub();
-          tlSubTrigger.focus();
+          s.pinned = true;
+          setSub(s, true);
+          const pop = s.children[1];
+          const first = pop && pop.querySelector('a, button');
+          if (first) first.focus();
         }
       });
     }
-  }
+    const pop = s.children[1];
+    if (pop) {
+      pop.addEventListener('keydown', e => {
+        if (e.key === 'ArrowLeft' && !isDrawerMode()) {
+          e.preventDefault();
+          e.stopPropagation();
+          setSub(s, false);
+          if (trigger) trigger.focus();
+        }
+      });
+    }
+  });
 
   /* Popup modal (same pattern as Photo Studio & Signature Clean-up) */
   const camPopup = $('camPopup');
@@ -141,9 +163,10 @@
       closePopup();
       return;
     }
-    if (tlSub && tlSub.classList.contains('open')) {
-      unpinTlSub();
-      if (tlSubTrigger) tlSubTrigger.focus();
+    const openSub = tlSubs.filter(s => s.classList.contains('open')).pop();
+    if (openSub) {
+      setSub(openSub, false);
+      if (openSub.firstElementChild) openSub.firstElementChild.focus();
       return;
     }
     if (tlMenu && tlMenu.classList.contains('open')) {

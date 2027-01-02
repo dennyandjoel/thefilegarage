@@ -10,31 +10,97 @@
       });
 
       const tlMenu = document.querySelector('.tl-menu'), tlMore = tlMenu.querySelector('.tl-more');
+      const tlSubs = Array.from(tlMenu.querySelectorAll('.sub'));
+      const isTlDrawer = () => !!tlMenu.closest('#navDrawer');
       let tlPinned = false;
+      const setSub = (s, open) => {
+        if (!s) return;
+        const trigger = s.firstElementChild;
+        s.classList.toggle('open', open);
+        if (trigger) trigger.setAttribute('aria-expanded', String(open));
+        if (!open) {
+          s.pinned = false;
+          s.classList.remove('flip');
+          s.querySelectorAll('.sub').forEach(child => setSub(child, false));
+          return;
+        }
+        if (isTlDrawer()) { s.classList.remove('flip'); return; }
+        const pop = s.children[1];
+        s.classList.remove('flip');
+        if (pop && pop.getBoundingClientRect().right > window.innerWidth - 8) s.classList.add('flip');
+      };
+      const clearTlSubs = () => tlSubs.forEach(s => setSub(s, false));
       const setTlOpen = open => {
         tlMenu.classList.toggle('open', open);
         tlMore.setAttribute('aria-expanded', String(open));
+        if (!open) clearTlSubs();
       };
       const psUnpinTl = () => { tlPinned = false; setTlOpen(false); };
       tlMenu.addEventListener('pointerenter', e => {
-        if (e.pointerType === 'mouse' && !tlMenu.closest('#navDrawer')) setTlOpen(true);
+        if (e.pointerType === 'mouse' && !isTlDrawer()) setTlOpen(true);
       });
       tlMenu.addEventListener('pointerleave', e => {
-        if (e.pointerType === 'mouse' && !tlPinned && !tlMenu.closest('#navDrawer')) setTlOpen(false);
+        if (e.pointerType === 'mouse' && !tlPinned && !isTlDrawer()) setTlOpen(false);
       });
       tlMore.addEventListener('click', () => {
         tlPinned = !tlPinned;
         setTlOpen(tlPinned);
       });
       tlMenu.querySelector('.tl-pop').addEventListener('click', e => {
+        if (e.target.closest('.sub-btn')) return;
         if (!e.target.closest('a, button')) return;
         tlPinned = false;
         setTlOpen(false);
       });
       document.addEventListener('click', e => {
-        if (!tlMenu.contains(e.target) && !tlMenu.closest('#navDrawer')) {
+        if (!tlMenu.contains(e.target) && !isTlDrawer()) {
           tlPinned = false;
           setTlOpen(false);
+        }
+      });
+      tlSubs.forEach(s => {
+        const trigger = s.firstElementChild;
+        const hover = (e, open) => {
+          if (e.pointerType !== 'mouse' || isTlDrawer()) return;
+          if (open) {
+            Array.from(s.parentElement.children).forEach(sib => {
+              if (sib !== s && sib.classList && sib.classList.contains('sub')) setSub(sib, false);
+            });
+            setSub(s, true);
+          } else if (!s.pinned) {
+            setSub(s, false);
+          }
+        };
+        s.addEventListener('pointerenter', e => hover(e, true));
+        s.addEventListener('pointerleave', e => hover(e, false));
+        if (trigger) {
+          trigger.addEventListener('click', e => {
+            e.stopPropagation();
+            const next = !s.pinned;
+            s.pinned = next;
+            setSub(s, next);
+          });
+          trigger.addEventListener('keydown', e => {
+            if (e.key === 'ArrowRight' || (isTlDrawer() && e.key === 'ArrowDown')) {
+              e.preventDefault();
+              s.pinned = true;
+              setSub(s, true);
+              const pop = s.children[1];
+              const first = pop && pop.querySelector('a, button');
+              if (first) first.focus();
+            }
+          });
+        }
+        const pop = s.children[1];
+        if (pop) {
+          pop.addEventListener('keydown', e => {
+            if (e.key === 'ArrowLeft' && !isTlDrawer()) {
+              e.preventDefault();
+              e.stopPropagation();
+              setSub(s, false);
+              if (trigger) trigger.focus();
+            }
+          });
         }
       });
 
@@ -94,6 +160,8 @@
       document.addEventListener('keydown', e => {
         if (e.key !== 'Escape') return;
         if (navDrawer.classList.contains('open')) { setDrawer(false); navBtn.focus(); return; }
+        const openSub = tlSubs.filter(s => s.classList.contains('open')).pop();
+        if (openSub) { setSub(openSub, false); if (openSub.firstElementChild) openSub.firstElementChild.focus(); return; }
         if (tlMenu.classList.contains('open')) { psUnpinTl(); tlMore.focus(); }
       });
       psNavMQ.addEventListener ? psNavMQ.addEventListener('change', syncNavPlacement) : psNavMQ.addListener(syncNavPlacement);
