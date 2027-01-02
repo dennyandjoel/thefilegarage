@@ -1,28 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "cleanUrls": true,
-  "redirects": [
-    {
-      "source": "/photostudio",
-      "destination": "/photostudio/",
-      "permanent": true
-    },
-    {
-      "source": "/signature",
-      "destination": "/signature/",
-      "permanent": true
-    },
-    {
-      "source": "/doctools/esign",
-      "destination": "/doctools/esign/",
-      "permanent": true
-    },
-    {
-      "source": "/conversions/wordtopdf",
-      "destination": "/conversions/wordtopdf/",
-      "permanent": true
-    }
-  ],
+  "cleanUrls": false,
+  "trailingSlash": true,
   "rewrites": [
     {
       "source": "/photostudio/",
